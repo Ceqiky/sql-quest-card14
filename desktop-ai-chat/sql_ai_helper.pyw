@@ -122,12 +122,16 @@ class CopilotStyleSqlChat:
         self.root.title("GitHub Copilot Chat")
         sw = self.root.winfo_screenwidth()
         sh = self.root.winfo_screenheight()
-        win_w = 430
-        win_h = max(620, sh - 86)
-        win_x = max(0, sw - win_w - 8)
-        self.root.geometry(f"{win_w}x{win_h}+{win_x}+8")
-        self.root.overrideredirect(True)  # Exact SSMS frameless docked pane (no red X!)
-        self.root.configure(bg="#b8c4cf")  # Subtle SSMS 1px outer frame border
+        # Exact SSMS 22 right-docked pane slot on 1920x1200 (leaves top toolbars & bottom status bar visible)
+        top_y = int(sh * 0.083)      # ~100px on 1200p (below SSMS menu + toolbars)
+        bottom_gap = int(sh * 0.064) # ~76px (above SSMS status bar + Windows taskbar)
+        right_gap = 6
+        win_w = max(420, int(sw * 0.276))  # ~530px on 1920p, matches SSMS Copilot pane
+        win_h = max(560, sh - top_y - bottom_gap)
+        win_x = max(0, sw - win_w - right_gap)
+        self.root.geometry(f"{win_w}x{win_h}+{win_x}+{top_y}")
+        self.root.overrideredirect(True)
+        self.root.configure(bg="#4a76a8")  # Exact crisp SSMS 22 active pane border color
 
         self.ssms_icon = None
         self.ssms_icon_32 = None
@@ -181,7 +185,7 @@ class CopilotStyleSqlChat:
         threading.Thread(target=worker, daemon=True).start()
 
     def _show_in_taskbar(self):
-        """Show frameless overrideredirect window in Windows taskbar and Alt+Tab."""
+        """Show frameless window in taskbar/Alt+Tab and apply Windows 11 rounded corners + SSMS border."""
         try:
             GWL_EXSTYLE = -20
             WS_EX_APPWINDOW = 0x00040000
@@ -190,6 +194,17 @@ class CopilotStyleSqlChat:
             style = ctypes.windll.user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
             style = (style & ~WS_EX_TOOLWINDOW) | WS_EX_APPWINDOW
             ctypes.windll.user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style)
+
+            # Native Windows 11 DWM rounded corners (DWMWCP_ROUNDSMALL = 3, ~4px like SSMS panes)
+            DWMWA_WINDOW_CORNER_PREFERENCE = 33
+            DWMWA_BORDER_COLOR = 34
+            corner = ctypes.c_int(3)  # DWMWCP_ROUNDSMALL
+            # COLORREF is 0x00BBGGRR for #4a76a8 -> 0x00A8764A
+            border_color = ctypes.c_uint32(0x00A8764A)
+            dwm = ctypes.windll.dwmapi
+            dwm.DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ctypes.byref(corner), ctypes.sizeof(corner))
+            dwm.DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ctypes.byref(border_color), ctypes.sizeof(border_color))
+
             self.root.withdraw()
             self.root.after(10, self.root.deiconify)
         except Exception:
