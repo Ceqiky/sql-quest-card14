@@ -29,8 +29,24 @@
       --err-soft: #fee2e2;
       --err-ink: #991b1b;
 
-      --amber-soft: #fef3c7;
-      --amber-ink: #92400e;
+      --amber-soft: #fff5e1;
+      --amber-ink: #8c4800;
+      --amber-lip: #f3d7a0;
+
+      --indigo-soft: #eaf0ff;
+      --indigo-ink: #27408b;
+      --indigo-lip: #c7d5fb;
+
+      --emerald-soft: #e6f7ef;
+      --emerald-ink: #0f5c3b;
+      --emerald-lip: #b8e4ce;
+
+      /* Unified Type Scale */
+      --t-title: 18px;
+      --t-body: 15px;
+      --t-ui: 13.5px;
+      --t-code: 13px;
+      --t-cap: 12px;
 
       --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
       --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
@@ -42,7 +58,7 @@
       font-family: var(--sans);
       background: var(--bg);
       color: var(--text);
-      font-size: 15px;
+      font-size: var(--t-body);
       line-height: 1.45;
       min-height: 100dvh;
       display: flex;
@@ -126,11 +142,11 @@
     }
 
     .xp-pill {
-      font-size: 13px;
+      font-size: var(--t-cap);
       font-weight: 700;
       color: var(--amber-ink);
       background: var(--amber-soft);
-      padding: 5px 11px;
+      padding: 4px 10px;
       border-radius: 99px;
       white-space: nowrap;
       flex-shrink: 0;
@@ -165,45 +181,64 @@
     }
 
     .mod-label {
-      font-size: 11px;
+      font-size: var(--t-cap);
       font-weight: 700;
       color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      padding: 12px 10px 4px;
+      padding: 14px 10px 6px;
     }
     .mod-label:first-child { padding-top: 4px; }
 
     .q-item {
+      position: relative;
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
+      gap: 12px;
+      padding: 9px 10px;
       border-radius: 10px;
-      font-size: 13.5px;
+      font-size: var(--t-ui);
       font-weight: 500;
       color: var(--sec);
       text-align: left;
     }
     .q-item:hover { background: var(--soft); color: var(--text); }
-    .q-item.active { background: var(--soft); color: var(--text); font-weight: 700; }
+    .q-item.active { background: var(--indigo-soft); color: var(--indigo-ink); font-weight: 700; }
+
+    /* Stepper vertical progress connector between circles */
+    .q-item.has-next::after {
+      content: '';
+      position: absolute;
+      left: 21px;
+      top: 30px;
+      bottom: -11px;
+      width: 2px;
+      background: var(--line);
+      z-index: 0;
+    }
+    .q-item.done.has-next::after {
+      background: var(--green);
+    }
 
     .q-dot {
-      width: 22px;
-      height: 22px;
+      position: relative;
+      z-index: 1;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       background: var(--soft);
       color: var(--muted);
-      font-size: 11px;
+      font-size: var(--t-cap);
       font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      box-shadow: 0 0 0 2px var(--surface);
     }
     .q-item.done .q-dot { background: var(--green); color: #fff; }
-    .q-item.active .q-dot { background: var(--text); color: #fff; }
+    .q-item.active .q-dot { background: var(--indigo-ink); color: #fff; }
 
     /* MAIN STAGE */
     .stage {
@@ -226,7 +261,7 @@
     }
 
     .step-label {
-      font-size: 13px;
+      font-size: var(--t-cap);
       font-weight: 600;
       color: var(--muted);
     }
@@ -241,7 +276,7 @@
     .seg-btn {
       padding: 5px 12px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: var(--t-ui);
       font-weight: 600;
       color: var(--muted);
     }
@@ -252,23 +287,23 @@
     }
 
     h1.q-title {
-      font-size: 21px;
+      font-size: var(--t-title);
       font-weight: 700;
       letter-spacing: -0.02em;
       line-height: 1.25;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
 
     .q-task {
-      font-size: 15.5px;
+      font-size: var(--t-body);
       color: var(--sec);
-      line-height: 1.5;
-      margin-bottom: 14px;
+      line-height: 1.48;
+      margin-bottom: 12px;
     }
 
     code {
       font-family: var(--mono);
-      font-size: 0.88em;
+      font-size: var(--t-code);
       background: var(--soft);
       padding: 1.5px 6px;
       border-radius: 6px;
@@ -354,26 +389,34 @@
 
     .token {
       font-family: var(--mono);
-      font-size: 14px;
+      font-size: var(--t-code);
       font-weight: 600;
-      color: var(--text);
-      background: var(--surface);
-      border: 1px solid #cbd5e1;
-      box-shadow: 0 2px 0 #cbd5e1;
-      padding: 9px 13px;
-      min-height: 40px;
-      border-radius: 12px;
+      border: none;
+      padding: 8px 12px;
+      min-height: 36px;
+      border-radius: 10px;
       cursor: grab;
       user-select: none;
       touch-action: none;
       transition: transform 0.08s ease, opacity 0.12s ease;
     }
+    .token.kw {
+      background: var(--indigo-soft);
+      color: var(--indigo-ink);
+      box-shadow: 0 2px 0 var(--indigo-lip);
+    }
+    .token.field {
+      background: var(--emerald-soft);
+      color: var(--emerald-ink);
+      box-shadow: 0 2px 0 var(--emerald-lip);
+    }
+    .token.val {
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+      box-shadow: 0 2px 0 var(--amber-lip);
+    }
     .token:active { transform: translateY(2px); box-shadow: none; }
     .token.dragging { opacity: 0.35; }
-    .drop-zone .token {
-      background: var(--soft);
-      border-color: #cbd5e1;
-    }
 
     textarea#sqlEditor {
       width: 100%;
@@ -472,11 +515,18 @@
       border: 1px solid var(--line);
       border-radius: 10px;
       flex: 1;
+      background: var(--surface);
     }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: var(--t-ui);
+    }
     th {
       text-align: left;
-      padding: 8px 9px;
+      padding: 8px 11px;
       font-weight: 700;
       color: var(--sec);
       background: var(--soft);
@@ -484,8 +534,14 @@
       white-space: nowrap;
       position: sticky;
       top: 0;
+      z-index: 2;
     }
-    td { padding: 7px 9px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+    td {
+      padding: 7px 11px;
+      border-bottom: 1px solid #f1f5f9;
+      white-space: nowrap;
+      background: var(--surface);
+    }
     tr:last-child td { border-bottom: none; }
     .null-val { color: var(--muted); font-style: italic; }
 
@@ -547,24 +603,52 @@
       margin-bottom: 12px;
       flex-shrink: 0;
     }
-    .sheet-title { font-size: 17px; font-weight: 700; }
+    .sheet-title { font-size: var(--t-title); font-weight: 700; }
 
     .sheet-body {
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       flex: 1;
       min-height: 0;
+      font-size: var(--t-body);
+      line-height: 1.5;
     }
 
     .sheet-body pre {
       background: var(--soft);
+      color: var(--text);
       padding: 10px 12px;
       border-radius: 10px;
       font-family: var(--mono);
-      font-size: 12.5px;
+      font-size: var(--t-code);
+      line-height: 1.5;
       overflow-x: auto;
-      margin: 8px 0 12px;
+      margin: 8px 0 0;
     }
+
+    .hint-section {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .hint-label {
+      font-size: var(--t-cap);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .cheat-row {
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: var(--t-ui);
+      line-height: 1.5;
+    }
+    .cheat-row:last-child { border-bottom: none; }
+    .cheat-row strong { display: block; color: var(--text); margin-bottom: 2px; }
 
     .btn-soft {
       background: var(--soft);
@@ -656,12 +740,12 @@
       }
 
       .stage-top { margin-bottom: 6px; }
-      .step-label { font-size: 12px; }
-      .seg-btn { padding: 4px 10px; font-size: 12px; }
+      .step-label { font-size: var(--t-cap); }
+      .seg-btn { padding: 4px 10px; font-size: var(--t-cap); }
 
-      h1.q-title { font-size: 18px; margin-bottom: 4px; line-height: 1.22; }
-      .q-task { font-size: 14.5px; line-height: 1.4; margin-bottom: 10px; }
-      .q-task code { font-size: 13px; padding: 1px 5px; }
+      h1.q-title { font-size: var(--t-title); margin-bottom: 4px; line-height: 1.22; }
+      .q-task { font-size: var(--t-body); line-height: 1.4; margin-bottom: 10px; }
+      .q-task code { font-size: var(--t-code); padding: 1px 5px; }
 
       details.theory { display: none; }
 
@@ -710,17 +794,16 @@
         padding-bottom: 4px;
       }
       .token {
-        font-size: 13px;
+        font-size: var(--t-code);
         padding: 6.5px 10px;
         min-height: 34px;
         border-radius: 9px;
-        box-shadow: 0 1.5px 0 #cbd5e1;
       }
 
       .feedback {
         margin-top: 6px;
         padding: 7px 10px;
-        font-size: 13px;
+        font-size: var(--t-ui);
         flex-shrink: 0;
       }
 
@@ -733,7 +816,7 @@
         gap: 8px;
       }
       .action-bar .icon-btn { width: 42px; height: 42px; border-radius: 11px; }
-      .btn-check { height: 42px; font-size: 15px; border-radius: 11px; }
+      .btn-check { height: 42px; font-size: var(--t-body); border-radius: 11px; }
     }
   </style>
 </head>
@@ -1203,9 +1286,15 @@ function shuffle(arr) {
 const SQL_CLAUSE_RE = /^(SELECT|FROM|INNER JOIN|LEFT JOIN|RIGHT JOIN|JOIN|WHERE|GROUP BY|HAVING|ORDER BY)\b/i;
 function isClauseStart(text) { return SQL_CLAUSE_RE.test(text.trim()); }
 
+function classifyToken(text) {
+  if (/^(SELECT|FROM|WHERE|JOIN|LEFT JOIN|ON|AND|OR|LIKE|ORDER BY|GROUP BY|HAVING|ASC|DESC|ID_студента (NOT )?IN)/i.test(text)) return 'kw';
+  if (/'|\d/.test(text) || /^o\.Балл\s*[<>]/.test(text) || /^\(/.test(text)) return 'val';
+  return 'field';
+}
+
 function buildBankForQuest(q) {
   let seq = 1;
-  bankTokens = shuffle([...q.tokens, ...(q.distractors || [])].map(text => ({ id: 't' + (seq++), text })));
+  bankTokens = shuffle([...q.tokens, ...(q.distractors || [])].map(text => ({ id: 't' + (seq++), text, kind: classifyToken(text) })));
   chosenTokens = [];
 }
 
@@ -1250,7 +1339,8 @@ function renderQuestLists() {
       const btn = document.createElement('button');
       const isDone = !!state.completed[q.id];
       const isAct = idx === state.currentIdx;
-      btn.className = `q-item${isDone ? ' done' : ''}${isAct ? ' active' : ''}`;
+      const hasNextInModule = idx < QUESTS.length - 1 && QUESTS[idx + 1].module === q.module;
+      btn.className = `q-item${isDone ? ' done' : ''}${isAct ? ' active' : ''}${hasNextInModule ? ' has-next' : ''}`;
       btn.innerHTML = `<span class="q-dot">${isDone ? '✓' : q.id}</span><span>${q.title}</span>`;
       btn.onclick = () => { state.currentIdx = idx; saveState(); closeSheets(); loadQuest(); };
       el.appendChild(btn);
@@ -1261,7 +1351,7 @@ function renderQuestLists() {
 function makeTokenEl(tok, source) {
   const el = document.createElement('button');
   el.type = 'button';
-  el.className = 'token';
+  el.className = `token ${tok.kind || classifyToken(tok.text)}`;
   el.textContent = tok.text;
   el.draggable = true;
 
@@ -1446,28 +1536,33 @@ function switchHintTab(tab) {
   const q = QUESTS[state.currentIdx];
   if (tab === 'hint') {
     body.innerHTML = `
-      <div style="margin-bottom:12px;">
-        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">${escapeHtml(q.theoryTitle || 'Теория')}</div>
-        <div style="font-size:13.5px;color:var(--sec);">${q.theory}</div>
+      <div class="hint-section">
+        <div class="hint-label">${escapeHtml(q.theoryTitle || 'Теория')}</div>
+        <div>${q.theory}</div>
       </div>
-      <p style="margin-bottom:12px;"><strong>Подсказка:</strong> ${escapeHtml(q.hint)}</p>
-      <details class="theory" style="display:block;margin-bottom:12px;">
+      <div class="hint-section">
+        <div class="hint-label">Подсказка</div>
+        <div>${escapeHtml(q.hint)}</div>
+      </div>
+      <details class="theory" style="display:block;margin-bottom:0;">
         <summary><span>Показать готовый ответ</span><svg class="ico chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></summary>
         <div class="theory-body">
           <pre>${escapeHtml(q.solution)};</pre>
-          <button class="btn-soft" onclick="autoAssembleSolution()">Собрать за меня</button>
+          <button class="btn-soft" style="margin-top:10px;width:100%;" onclick="autoAssembleSolution()">Собрать за меня</button>
         </div>
       </details>
     `;
   } else {
     body.innerHTML = `
-      <p><strong>Порядок команд T-SQL:</strong></p>
-      <pre>SELECT столбцы / агрегаты\nFROM таблица1\nJOIN таблица2 ON связь\nLEFT JOIN таблица3 ON связь\nWHERE фильтр_строк\nGROUP BY группировка\nHAVING фильтр_групп\nORDER BY сортировка ASC|DESC;</pre>
-      <p style="margin-bottom:6px;"><strong>Кириллица:</strong> <code>N'Грант'</code>, <code>N'ИТ%'</code>.</p>
-      <p style="margin-bottom:6px;"><strong>Строки:</strong> <code>LEN(x)</code>, <code>LEFT(x, n)</code>, <code>UPPER(x)</code>, <code>LIKE</code>.</p>
-      <p style="margin-bottom:6px;"><strong>Агрегаты:</strong> <code>COUNT(*)</code>, <code>AVG(x)</code>, <code>MIN</code>, <code>MAX</code>, <code>ROUND(x, 1)</code> — фильтр по ним в <code>HAVING</code>.</p>
-      <p style="margin-bottom:6px;"><strong>Без пары:</strong> <code>LEFT JOIN ... WHERE o.ID_оценки IS NULL</code>.</p>
-      <p><strong>Связи карточки №14:</strong> <code>Оценки.ID_студента → Студенты</code>, <code>Оценки.ID_предмета → Предметы</code>.</p>
+      <div class="hint-section">
+        <div class="hint-label">Порядок команд T-SQL</div>
+        <pre>SELECT столбцы / агрегаты\nFROM таблица1\nJOIN таблица2 ON связь\nLEFT JOIN таблица3 ON связь\nWHERE фильтр_строк\nGROUP BY группировка\nHAVING фильтр_групп\nORDER BY сортировка ASC|DESC;</pre>
+      </div>
+      <div class="cheat-row"><strong>Кириллица</strong>Пиши с префиксом <code>N</code>: <code>N'Грант'</code>, <code>N'ИТ%'</code></div>
+      <div class="cheat-row"><strong>Строки и поиск</strong><code>LEN(x)</code>, <code>LEFT(x, n)</code>, <code>UPPER(x)</code>, <code>LIKE</code> (<code>%</code> и <code>_</code>)</div>
+      <div class="cheat-row"><strong>Агрегаты</strong><code>COUNT(*)</code>, <code>AVG(x)</code>, <code>MIN</code>, <code>MAX</code>, <code>ROUND(x, 1)</code> — фильтр только в <code>HAVING</code></div>
+      <div class="cheat-row"><strong>Записи без пары</strong><code>LEFT JOIN ... WHERE o.ID_оценки IS NULL</code></div>
+      <div class="cheat-row"><strong>Связи карточки №14</strong><code>Оценки.ID_студента → Студенты</code> · <code>Оценки.ID_предмета → Предметы</code></div>
     `;
   }
 }
@@ -1475,8 +1570,8 @@ function switchHintTab(tab) {
 function autoAssembleSolution() {
   const q = QUESTS[state.currentIdx];
   let seq = 1;
-  chosenTokens = q.tokens.map(text => ({ id: 'a' + (seq++), text }));
-  bankTokens = (q.distractors || []).map(text => ({ id: 'd' + (seq++), text }));
+  chosenTokens = q.tokens.map(text => ({ id: 'a' + (seq++), text, kind: classifyToken(text) }));
+  bankTokens = (q.distractors || []).map(text => ({ id: 'd' + (seq++), text, kind: classifyToken(text) }));
   renderTokens();
   document.getElementById('sqlEditor').value = q.solution + ';';
   resetCheckState();
