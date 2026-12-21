@@ -260,11 +260,35 @@
       margin-bottom: 12px;
     }
 
+    .step-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
     .step-label {
       font-size: var(--t-cap);
       font-weight: 600;
       color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+    .var-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: var(--t-cap);
+      font-weight: 600;
+      color: var(--sec);
+      background: var(--soft);
+      padding: 3px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .var-btn:hover { background: #e2e8f0; color: var(--text); }
+    .var-btn svg { width: 13px; height: 13px; }
 
     .seg {
       display: inline-flex;
@@ -848,7 +872,13 @@
   <!-- MAIN STAGE -->
   <main class="stage" id="stagePane">
     <div class="stage-top">
-      <span class="step-label" id="stepLabel">1 / 18</span>
+      <div class="step-wrap">
+        <span class="step-label" id="stepLabel">1 / 18</span>
+        <button class="var-btn" id="varBtn" onclick="nextVariant()" title="Другой вариант по этой теме">
+          <svg class="ico" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+          <span id="varLabel">В1</span>
+        </button>
+      </div>
       <div class="seg">
         <button class="seg-btn active" id="modeBlocksBtn" onclick="setMode('blocks')">Блоки</button>
         <button class="seg-btn" id="modeCodeBtn" onclick="setMode('code')">Код</button>
@@ -1062,206 +1092,422 @@ function preprocessTSQL(raw) {
 }
 
 // =========================================================
-// 2. QUESTS (18 tasks)
+// 2. QUESTS (18 topics × 2 exam-style variations = 36 tasks!)
 // =========================================================
 const QUESTS = [
   {
-    id: 1, module: '1. WHERE и ORDER BY', xp: 20, orderMatters: false,
-    title: 'Студенты на гранте',
-    theoryTitle: "Префикс N'...' для кириллицы",
+    id: 1, module: '1. WHERE и ORDER BY', xp: 20, title: 'Простой фильтр (WHERE)',
+    theoryTitle: "Фильтр WHERE и префикс N'...'",
     theory: `Русский текст в MS SQL Server пишется с буквой <code>N</code>.<pre>SELECT Фамилия, Имя\nFROM Студенты\nWHERE Группа = N'ИТ-21';</pre>`,
-    task: `Выведи <code>Фамилия</code>, <code>Имя</code>, <code>Специальность</code> студентов с <code>Форма_обучения = N'Грант'</code>.`,
-    solution: `SELECT Фамилия, Имя, Специальность FROM Студенты WHERE Форма_обучения = N'Грант'`,
-    tokens: ['SELECT', 'Фамилия, Имя, Специальность', 'FROM', 'Студенты', 'WHERE', 'Форма_обучения =', "N'Грант'"],
-    distractors: ['Группа =', "N'Платное'", 'ORDER BY'],
-    hint: `Таблица Студенты, условие WHERE Форма_обучения = N'Грант'.`
+    variants: [
+      {
+        orderMatters: false,
+        task: `Вывести фамилию, имя и специальность студентов, обучающихся на гранте.`,
+        solution: `SELECT Фамилия, Имя, Специальность FROM Студенты WHERE Форма_обучения = N'Грант'`,
+        tokens: ['SELECT', 'Фамилия, Имя, Специальность', 'FROM', 'Студенты', 'WHERE', 'Форма_обучения =', "N'Грант'"],
+        distractors: ['Группа =', "N'Платное'", 'ORDER BY'],
+        hint: `Таблица Студенты, фильтр по полю Форма_обучения со значением N'Грант'.`
+      },
+      {
+        orderMatters: false,
+        task: `Вывести название, преподавателя и количество кредитов предметов, по которым формой контроля является экзамен.`,
+        solution: `SELECT Название, Преподаватель, Кредиты FROM Предметы WHERE Форма_контроля = N'Экзамен'`,
+        tokens: ['SELECT', 'Название, Преподаватель, Кредиты', 'FROM', 'Предметы', 'WHERE', 'Форма_контроля =', "N'Экзамен'"],
+        distractors: ["N'Зачет'", 'Студенты', 'HAVING'],
+        hint: `Таблица Предметы, условие по полю Форма_контроля = N'Экзамен'.`
+      }
+    ]
   },
   {
-    id: 2, module: '1. WHERE и ORDER BY', xp: 25, orderMatters: true,
-    title: 'Высокие баллы',
-    theoryTitle: 'ORDER BY ASC / DESC',
-    theory: `<code>ORDER BY</code> пишется в конце: <code>ASC</code> — по возрастанию, <code>DESC</code> — по убыванию.`,
-    task: `Из <code>Оценки</code> выведи <code>ID_студента</code>, <code>ID_предмета</code>, <code>Балл</code>, где <code>Балл &gt;= 85</code>. Отсортируй по убыванию.`,
-    solution: `SELECT ID_студента, ID_предмета, Балл FROM Оценки WHERE Балл >= 85 ORDER BY Балл DESC`,
-    tokens: ['SELECT', 'ID_студента, ID_предмета, Балл', 'FROM', 'Оценки', 'WHERE', 'Балл >= 85', 'ORDER BY', 'Балл', 'DESC'],
-    distractors: ['ASC', 'GROUP BY', 'Балл > 85'],
-    hint: 'В конце добавь ORDER BY Балл DESC.'
+    id: 2, module: '1. WHERE и ORDER BY', xp: 25, title: 'Фильтр и сортировка',
+    theoryTitle: 'Сортировка ORDER BY',
+    theory: `<code>ORDER BY</code> пишется в конце запроса: <code>ASC</code> — по возрастанию, <code>DESC</code> — по убыванию.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Вывести номер студента, номер предмета и балл для всех оценок от 85 баллов и выше. Отсортировать по баллу по убыванию.`,
+        solution: `SELECT ID_студента, ID_предмета, Балл FROM Оценки WHERE Балл >= 85 ORDER BY Балл DESC`,
+        tokens: ['SELECT', 'ID_студента, ID_предмета, Балл', 'FROM', 'Оценки', 'WHERE', 'Балл >= 85', 'ORDER BY', 'Балл', 'DESC'],
+        distractors: ['ASC', 'GROUP BY', 'Балл > 85'],
+        hint: `Таблица Оценки, условие Балл >= 85 и сортировка ORDER BY Балл DESC.`
+      },
+      {
+        orderMatters: true,
+        task: `Вывести название, форму контроля и кредиты предметов, у которых больше 3 кредитов. Отсортировать по кредитам по убыванию, затем по названию.`,
+        solution: `SELECT Название, Форма_контроля, Кредиты FROM Предметы WHERE Кредиты > 3 ORDER BY Кредиты DESC, Название ASC`,
+        tokens: ['SELECT', 'Название, Форма_контроля, Кредиты', 'FROM', 'Предметы', 'WHERE', 'Кредиты > 3', 'ORDER BY', 'Кредиты', 'DESC,', 'Название', 'ASC'],
+        distractors: ['Кредиты >= 3', 'DESC'],
+        hint: `Двойная сортировка через запятую: ORDER BY Кредиты DESC, Название ASC.`
+      }
+    ]
   },
   {
-    id: 3, module: '1. WHERE и ORDER BY', xp: 30, orderMatters: true,
-    title: 'Двойной фильтр (AND)',
-    theoryTitle: 'Условия AND и OR',
-    theory: `<code>AND</code> — оба условия верны. <code>OR</code> — хотя бы одно.`,
-    task: `Из <code>Студенты</code> выведи <code>Фамилия</code>, <code>Имя</code>, <code>Группа</code> для <code>N'Информатика'</code> и <code>N'Платное'</code>. Сортировка: <code>Фамилия ASC</code>.`,
-    solution: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE Специальность = N'Информатика' AND Форма_обучения = N'Платное' ORDER BY Фамилия ASC`,
-    tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM', 'Студенты', 'WHERE', "Специальность = N'Информатика'", 'AND', "Форма_обучения = N'Платное'", 'ORDER BY', 'Фамилия', 'ASC'],
-    distractors: ['OR', 'DESC', "N'Экономика'"],
-    hint: 'Два условия соединяются словом AND.'
+    id: 3, module: '1. WHERE и ORDER BY', xp: 30, title: 'Несколько условий (AND / OR)',
+    theoryTitle: 'Условия AND, OR, IN',
+    theory: `<code>AND</code> — оба условия верны. <code>OR</code> — хотя бы одно. Список значений можно проверить через <code>IN (...)</code>.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Вывести фамилию, имя и группу студентов специальности «Информатика», обучающихся платно. Отсортировать по фамилии по возрастанию.`,
+        solution: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE Специальность = N'Информатика' AND Форма_обучения = N'Платное' ORDER BY Фамилия ASC`,
+        tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM', 'Студенты', 'WHERE', "Специальность = N'Информатика'", 'AND', "Форма_обучения = N'Платное'", 'ORDER BY', 'Фамилия', 'ASC'],
+        distractors: ['OR', 'DESC', "N'Экономика'"],
+        hint: `Соедини два условия через AND и добавь ORDER BY Фамилия ASC.`
+      },
+      {
+        orderMatters: true,
+        task: `Вывести фамилию, имя и группу студентов групп ИТ-21 и ИТ-22, обучающихся на гранте. Отсортировать по группе, затем по фамилии.`,
+        solution: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE Группа IN (N'ИТ-21', N'ИТ-22') AND Форма_обучения = N'Грант' ORDER BY Группа ASC, Фамилия ASC`,
+        tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM', 'Студенты', 'WHERE', "Группа IN (N'ИТ-21', N'ИТ-22')", 'AND', "Форма_обучения = N'Грант'", 'ORDER BY', 'Группа', 'ASC,', 'Фамилия', 'ASC'],
+        distractors: ['OR', 'DESC', "N'Платное'"],
+        hint: `Для списка групп удобно Группа IN (N'ИТ-21', N'ИТ-22') + AND Форма_обучения = N'Грант'.`
+      }
+    ]
   },
   {
-    id: 4, module: '2. Строки и LIKE', xp: 30, orderMatters: false,
-    title: 'Поиск по LIKE',
+    id: 4, module: '2. Строки и LIKE', xp: 30, title: 'Поиск по шаблону LIKE',
     theoryTitle: 'Шаблоны % и _',
-    theory: `<code>%</code> — любые символы, <code>_</code> — один символ.<pre>WHERE Фамилия LIKE N'%ова'</pre>`,
-    task: `Выведи <code>Фамилия</code> и <code>Имя</code> студентов, у которых <code>Группа</code> начинается на <code>ИТ</code>.`,
-    solution: `SELECT Фамилия, Имя FROM Студенты WHERE Группа LIKE N'ИТ%'`,
-    tokens: ['SELECT', 'Фамилия, Имя', 'FROM', 'Студенты', 'WHERE', 'Группа', 'LIKE', "N'ИТ%'"],
-    distractors: ['=', "N'%ИТ'", "N'ЭК%'"],
-    hint: `Вместо = нужен LIKE и шаблон N'ИТ%'.`
+    theory: `<code>%</code> — любые символы, <code>_</code> — ровно один символ.<pre>WHERE Фамилия LIKE N'%ова'</pre>`,
+    variants: [
+      {
+        orderMatters: false,
+        task: `Вывести фамилию и имя студентов, чья группа начинается на «ИТ».`,
+        solution: `SELECT Фамилия, Имя FROM Студенты WHERE Группа LIKE N'ИТ%'`,
+        tokens: ['SELECT', 'Фамилия, Имя', 'FROM', 'Студенты', 'WHERE', 'Группа', 'LIKE', "N'ИТ%'"],
+        distractors: ['=', "N'%ИТ'", "N'ЭК%'"],
+        hint: `Оператор LIKE с шаблоном N'ИТ%'.`
+      },
+      {
+        orderMatters: false,
+        task: `Вывести фамилию, имя и группу студентов, чья фамилия заканчивается на «ва».`,
+        solution: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE Фамилия LIKE N'%ва'`,
+        tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM', 'Студенты', 'WHERE', 'Фамилия', 'LIKE', "N'%ва'"],
+        distractors: ['=', "N'ва%'", 'Имя'],
+        hint: `«Заканчивается на» — значит процент ставится в начале: N'%ва'.`
+      }
+    ]
   },
   {
-    id: 5, module: '2. Строки и LIKE', xp: 35, orderMatters: true,
-    title: 'LEN и LEFT',
-    theoryTitle: 'Строковые функции',
-    theory: `<code>LEN(s)</code> — длина, <code>LEFT(s, n)</code> — первые n символов.`,
-    task: `Из <code>Студенты</code> выведи <code>Фамилия</code>, <code>LEN(Фамилия) AS Длина</code>, <code>LEFT(Фамилия, 3) AS Префикс</code>. Сортировка: <code>Длина DESC</code>.`,
-    solution: `SELECT Фамилия, LEN(Фамилия) AS Длина, LEFT(Фамилия, 3) AS Префикс FROM Студенты ORDER BY Длина DESC`,
-    tokens: ['SELECT', 'Фамилия,', 'LEN(Фамилия) AS Длина,', 'LEFT(Фамилия, 3) AS Префикс', 'FROM', 'Студенты', 'ORDER BY', 'Длина', 'DESC'],
-    distractors: ['RIGHT(Фамилия, 3) AS Префикс', 'ASC', 'WHERE'],
-    hint: 'Сначала поля с LEN и LEFT, затем FROM Студенты и ORDER BY Длина DESC.'
+    id: 5, module: '2. Строки и LIKE', xp: 35, title: 'Строковые функции',
+    theoryTitle: 'LEN, LEFT, UPPER',
+    theory: `<code>LEN(s)</code> — длина строки, <code>LEFT(s, n)</code> — первые n символов, <code>UPPER(s)</code> — заглавные буквы.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Вывести фамилию, количество символов в фамилии и её первые 3 буквы для всех студентов. Отсортировать по длине фамилии по убыванию.`,
+        solution: `SELECT Фамилия, LEN(Фамилия) AS Длина, LEFT(Фамилия, 3) AS Префикс FROM Студенты ORDER BY Длина DESC`,
+        tokens: ['SELECT', 'Фамилия,', 'LEN(Фамилия) AS Длина,', 'LEFT(Фамилия, 3) AS Префикс', 'FROM', 'Студенты', 'ORDER BY', 'Длина', 'DESC'],
+        distractors: ['RIGHT(Фамилия, 3) AS Префикс', 'ASC', 'WHERE'],
+        hint: `Используй LEN(Фамилия) и LEFT(Фамилия, 3), затем ORDER BY Длина DESC.`
+      },
+      {
+        orderMatters: true,
+        task: `Вывести название каждого предмета заглавными буквами и количество символов в названии. Отсортировать по длине названия по убыванию.`,
+        solution: `SELECT UPPER(Название) AS Предмет, LEN(Название) AS Длина FROM Предметы ORDER BY Длина DESC`,
+        tokens: ['SELECT', 'UPPER(Название) AS Предмет,', 'LEN(Название) AS Длина', 'FROM', 'Предметы', 'ORDER BY', 'Длина', 'DESC'],
+        distractors: ['LOWER(Название) AS Предмет,', 'ASC', 'Студенты'],
+        hint: `Заглавные буквы — UPPER(Название), длина — LEN(Название).`
+      }
+    ]
   },
   {
-    id: 6, module: '3. Агрегаты и числа', xp: 30, orderMatters: false,
-    title: 'Статистика баллов',
-    theoryTitle: 'Агрегатные функции',
-    theory: `<code>COUNT(*)</code>, <code>AVG(x)</code>, <code>MIN(x)</code>, <code>MAX(x)</code>, <code>SUM(x)</code>.`,
-    task: `По <code>Оценки</code> выведи <code>COUNT(*) AS Всего</code>, <code>MIN(Балл) AS Мин</code>, <code>MAX(Балл) AS Макс</code>.`,
-    solution: `SELECT COUNT(*) AS Всего, MIN(Балл) AS Мин, MAX(Балл) AS Макс FROM Оценки`,
-    tokens: ['SELECT', 'COUNT(*) AS Всего,', 'MIN(Балл) AS Мин,', 'MAX(Балл) AS Макс', 'FROM', 'Оценки'],
-    distractors: ['SUM(Балл) AS Сумма,', 'GROUP BY', 'WHERE'],
-    hint: 'WHERE и GROUP BY здесь не нужны.'
+    id: 6, module: '3. Агрегаты и числа', xp: 30, title: 'Агрегатные функции',
+    theoryTitle: 'COUNT, SUM, MIN, MAX',
+    theory: `Агрегаты вычисляют итог по всей таблице: <code>COUNT(*)</code>, <code>SUM(x)</code>, <code>MIN(x)</code>, <code>MAX(x)</code>, <code>AVG(x)</code>.`,
+    variants: [
+      {
+        orderMatters: false,
+        task: `Найти общее количество выставленных оценок, минимальный и максимальный балл по всей сессии.`,
+        solution: `SELECT COUNT(*) AS Всего, MIN(Балл) AS Мин, MAX(Балл) AS Макс FROM Оценки`,
+        tokens: ['SELECT', 'COUNT(*) AS Всего,', 'MIN(Балл) AS Мин,', 'MAX(Балл) AS Макс', 'FROM', 'Оценки'],
+        distractors: ['SUM(Балл) AS Сумма,', 'GROUP BY', 'WHERE'],
+        hint: `Три агрегата COUNT(*), MIN(Балл), MAX(Балл) из таблицы Оценки.`
+      },
+      {
+        orderMatters: false,
+        task: `Найти общее количество предметов, сумму всех кредитов и максимальное число кредитов среди всех предметов.`,
+        solution: `SELECT COUNT(*) AS Предметов, SUM(Кредиты) AS Сумма, MAX(Кредиты) AS Макс FROM Предметы`,
+        tokens: ['SELECT', 'COUNT(*) AS Предметов,', 'SUM(Кредиты) AS Сумма,', 'MAX(Кредиты) AS Макс', 'FROM', 'Предметы'],
+        distractors: ['MIN(Кредиты) AS Мин,', 'GROUP BY', 'Оценки'],
+        hint: `COUNT(*), SUM(Кредиты) и MAX(Кредиты) из таблицы Предметы.`
+      }
+    ]
   },
   {
-    id: 7, module: '3. Агрегаты и числа', xp: 35, orderMatters: false,
-    title: 'Округление ROUND',
+    id: 7, module: '3. Агрегаты и числа', xp: 35, title: 'Округление ROUND',
     theoryTitle: 'Функция ROUND',
-    theory: `<code>ROUND(число, знаков)</code> округляет дробное число.`,
-    task: `По <code>Оценки</code> выведи <code>ROUND(AVG(Балл), 1) AS Средний_балл</code> для <code>ID_предмета = 3</code>.`,
-    solution: `SELECT ROUND(AVG(Балл), 1) AS Средний_балл FROM Оценки WHERE ID_предмета = 3`,
-    tokens: ['SELECT', 'ROUND(AVG(Балл), 1) AS Средний_балл', 'FROM', 'Оценки', 'WHERE', 'ID_предмета = 3'],
-    distractors: ['HAVING', 'ID_студента = 3', 'SUM(Балл)'],
-    hint: 'Фильтр по ID_предмета пишется через WHERE.'
+    theory: `<code>ROUND(число, знаков)</code> округляет дробное число до нужного числа знаков после запятой.`,
+    variants: [
+      {
+        orderMatters: false,
+        task: `Вычислить средний балл по предмету с номером 3, округлив результат до 1 знака после запятой.`,
+        solution: `SELECT ROUND(AVG(Балл), 1) AS Средний_балл FROM Оценки WHERE ID_предмета = 3`,
+        tokens: ['SELECT', 'ROUND(AVG(Балл), 1) AS Средний_балл', 'FROM', 'Оценки', 'WHERE', 'ID_предмета = 3'],
+        distractors: ['HAVING', 'ID_студента = 3', 'SUM(Балл)'],
+        hint: `ROUND(AVG(Балл), 1) из Оценки с условием WHERE ID_предмета = 3.`
+      },
+      {
+        orderMatters: false,
+        task: `Вычислить средний балл по всем оценкам не ниже 70, округлив результат до 1 знака после запятой.`,
+        solution: `SELECT ROUND(AVG(Балл), 1) AS Средний_балл FROM Оценки WHERE Балл >= 70`,
+        tokens: ['SELECT', 'ROUND(AVG(Балл), 1) AS Средний_балл', 'FROM', 'Оценки', 'WHERE', 'Балл >= 70'],
+        distractors: ['Балл > 70', 'HAVING', 'COUNT(*)'],
+        hint: `«Не ниже 70» — это Балл >= 70.`
+      }
+    ]
   },
   {
-    id: 8, module: '4. GROUP BY и HAVING', xp: 40, orderMatters: true,
-    title: 'Студенты по группам',
-    theoryTitle: 'Группировка GROUP BY',
-    theory: `Поле без агрегата из <code>SELECT</code> указывается в <code>GROUP BY</code>.`,
-    task: `Выведи <code>Группа</code> и <code>COUNT(*) AS Количество</code> из <code>Студенты</code>. Сортировка: <code>Группа ASC</code>.`,
-    solution: `SELECT Группа, COUNT(*) AS Количество FROM Студенты GROUP BY Группа ORDER BY Группа ASC`,
-    tokens: ['SELECT', 'Группа,', 'COUNT(*) AS Количество', 'FROM', 'Студенты', 'GROUP BY', 'Группа', 'ORDER BY', 'Группа', 'ASC'],
-    distractors: ['HAVING', 'DESC', 'WHERE'],
-    hint: 'Добавь GROUP BY Группа перед ORDER BY.'
+    id: 8, module: '4. GROUP BY и HAVING', xp: 40, title: 'Группировка GROUP BY',
+    theoryTitle: 'Правило GROUP BY',
+    theory: `Каждый столбец из <code>SELECT</code> без агрегата обязательно указывается в <code>GROUP BY</code>.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Посчитать количество студентов в каждой группе. Вывести группу и количество, отсортировав по группе по возрастанию.`,
+        solution: `SELECT Группа, COUNT(*) AS Количество FROM Студенты GROUP BY Группа ORDER BY Группа ASC`,
+        tokens: ['SELECT', 'Группа,', 'COUNT(*) AS Количество', 'FROM', 'Студенты', 'GROUP BY', 'Группа', 'ORDER BY', 'Группа', 'ASC'],
+        distractors: ['HAVING', 'DESC', 'WHERE'],
+        hint: `Сгруппируй GROUP BY Группа и отсортируй ORDER BY Группа ASC.`
+      },
+      {
+        orderMatters: true,
+        task: `Для каждой формы контроля посчитать количество предметов и сумму кредитов. Отсортировать по форме контроля по возрастанию.`,
+        solution: `SELECT Форма_контроля, COUNT(*) AS Предметов, SUM(Кредиты) AS Кредитов FROM Предметы GROUP BY Форма_контроля ORDER BY Форма_контроля ASC`,
+        tokens: ['SELECT', 'Форма_контроля,', 'COUNT(*) AS Предметов,', 'SUM(Кредиты) AS Кредитов', 'FROM', 'Предметы', 'GROUP BY', 'Форма_контроля', 'ORDER BY', 'Форма_контроля', 'ASC'],
+        distractors: ['HAVING', 'DESC', 'AVG(Кредиты)'],
+        hint: `Группировка GROUP BY Форма_контроля, агрегаты COUNT(*) и SUM(Кредиты).`
+      }
+    ]
   },
   {
-    id: 9, module: '4. GROUP BY и HAVING', xp: 45, orderMatters: true,
-    title: 'Фильтр групп HAVING',
+    id: 9, module: '4. GROUP BY и HAVING', xp: 45, title: 'Фильтр групп HAVING',
     theoryTitle: 'HAVING вместо WHERE',
-    theory: `Фильтр по агрегатам (<code>AVG</code>, <code>COUNT</code>) пишется только в <code>HAVING</code>.`,
-    task: `По <code>Оценки</code> выведи <code>ID_студента</code> и <code>AVG(Балл) AS Средний</code>, где средний <code>&gt;= 85</code>. Сортировка: <code>Средний DESC</code>.`,
-    solution: `SELECT ID_студента, AVG(Балл) AS Средний FROM Оценки GROUP BY ID_студента HAVING AVG(Балл) >= 85 ORDER BY Средний DESC`,
-    tokens: ['SELECT', 'ID_студента,', 'AVG(Балл) AS Средний', 'FROM', 'Оценки', 'GROUP BY', 'ID_студента', 'HAVING', 'AVG(Балл) >= 85', 'ORDER BY', 'Средний', 'DESC'],
-    distractors: ['WHERE', 'ASC', 'COUNT(*) >= 85'],
-    hint: 'После GROUP BY ID_студента ставим HAVING AVG(Балл) >= 85.'
+    theory: `Фильтр по агрегатам (<code>AVG</code>, <code>COUNT</code>) пишется только в <code>HAVING</code> после <code>GROUP BY</code>.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Найти номера студентов, у которых средний балл не ниже 85. Вывести номер студента и его средний балл по убыванию.`,
+        solution: `SELECT ID_студента, AVG(Балл) AS Средний FROM Оценки GROUP BY ID_студента HAVING AVG(Балл) >= 85 ORDER BY Средний DESC`,
+        tokens: ['SELECT', 'ID_студента,', 'AVG(Балл) AS Средний', 'FROM', 'Оценки', 'GROUP BY', 'ID_студента', 'HAVING', 'AVG(Балл) >= 85', 'ORDER BY', 'Средний', 'DESC'],
+        distractors: ['WHERE', 'ASC', 'COUNT(*) >= 85'],
+        hint: `GROUP BY ID_студента + HAVING AVG(Балл) >= 85.`
+      },
+      {
+        orderMatters: false,
+        task: `Найти преподавателей, ведущих больше одного предмета. Вывести преподавателя и количество его предметов.`,
+        solution: `SELECT Преподаватель, COUNT(*) AS Предметов FROM Предметы GROUP BY Преподаватель HAVING COUNT(*) > 1`,
+        tokens: ['SELECT', 'Преподаватель,', 'COUNT(*) AS Предметов', 'FROM', 'Предметы', 'GROUP BY', 'Преподаватель', 'HAVING', 'COUNT(*) > 1'],
+        distractors: ['WHERE', 'COUNT(*) >= 1', 'Оценки'],
+        hint: `Группировка по Преподаватель и условие HAVING COUNT(*) > 1.`
+      }
+    ]
   },
   {
-    id: 10, module: '5. JOIN трёх таблиц', xp: 50, orderMatters: false,
-    title: 'Три таблицы вместе',
+    id: 10, module: '5. JOIN трёх таблиц', xp: 50, title: 'Соединение трёх таблиц',
     theoryTitle: 'Двойной JOIN',
     theory: `<pre>FROM Оценки o\nJOIN Студенты s ON o.ID_студента = s.ID_студента\nJOIN Предметы p ON o.ID_предмета = p.ID_предмета</pre>`,
-    task: `Выведи <code>s.Фамилия</code>, <code>p.Название</code>, <code>o.Балл</code>, где <code>o.Балл &gt;= 90</code>.`,
-    solution: `SELECT s.Фамилия, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE o.Балл >= 90`,
-    tokens: ['SELECT', 's.Фамилия, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', 'o.Балл >= 90'],
-    distractors: ['LEFT JOIN', 'HAVING', 'o.Балл < 90'],
-    hint: 'Соедини Оценки с Студенты и Предметы, затем WHERE o.Балл >= 90.'
+    variants: [
+      {
+        orderMatters: false,
+        task: `Вывести фамилию студента, название предмета и балл для всех сдач на 90 баллов и выше.`,
+        solution: `SELECT s.Фамилия, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE o.Балл >= 90`,
+        tokens: ['SELECT', 's.Фамилия, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', 'o.Балл >= 90'],
+        distractors: ['LEFT JOIN', 'HAVING', 'o.Балл < 90'],
+        hint: `Соедини Оценки с Студенты и Предметы, затем WHERE o.Балл >= 90.`
+      },
+      {
+        orderMatters: false,
+        task: `Вывести фамилию студента, название предмета и дату сдачи для всех зачётов.`,
+        solution: `SELECT s.Фамилия, p.Название, o.Дата FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Форма_контроля = N'Зачет'`,
+        tokens: ['SELECT', 's.Фамилия, p.Название, o.Дата', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Форма_контроля = N'Зачет'"],
+        distractors: ["p.Форма_контроля = N'Экзамен'", 'HAVING'],
+        hint: `В таблице Предметы слово «Зачет» пишется через «е»: N'Зачет'.`
+      }
+    ]
   },
   {
-    id: 11, module: '5. JOIN трёх таблиц', xp: 50, orderMatters: true,
-    title: 'Сдачи по «Базам данных»',
+    id: 11, module: '5. JOIN трёх таблиц', xp: 50, title: 'JOIN + фильтр + сортировка',
     theoryTitle: 'Фильтр после JOIN',
-    theory: `После <code>JOIN</code> можно фильтровать по полю любой таблицы.`,
-    task: `Выведи <code>s.Фамилия</code>, <code>s.Группа</code>, <code>o.Балл</code> по предмету <code>N'Базы данных'</code>. Сортировка: <code>o.Балл DESC</code>.`,
-    solution: `SELECT s.Фамилия, s.Группа, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Название = N'Базы данных' ORDER BY o.Балл DESC`,
-    tokens: ['SELECT', 's.Фамилия, s.Группа, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Название = N'Базы данных'", 'ORDER BY', 'o.Балл', 'DESC'],
-    distractors: ['ASC', "p.Название = N'Статистика'", 'GROUP BY'],
-    hint: `WHERE p.Название = N'Базы данных' и ORDER BY o.Балл DESC.`
+    theory: `После <code>JOIN</code> можно фильтровать и сортировать по полям любой из соединённых таблиц.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Вывести фамилию, группу и балл всех студентов, сдававших «Базы данных». Отсортировать по баллу по убыванию.`,
+        solution: `SELECT s.Фамилия, s.Группа, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Название = N'Базы данных' ORDER BY o.Балл DESC`,
+        tokens: ['SELECT', 's.Фамилия, s.Группа, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Название = N'Базы данных'", 'ORDER BY', 'o.Балл', 'DESC'],
+        distractors: ['ASC', "p.Название = N'Статистика'", 'GROUP BY'],
+        hint: `WHERE p.Название = N'Базы данных' и ORDER BY o.Балл DESC.`
+      },
+      {
+        orderMatters: true,
+        task: `Вывести фамилию студента, название предмета и балл для всех сдач у преподавателя Иванова Л.П. Отсортировать по баллу по убыванию.`,
+        solution: `SELECT s.Фамилия, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Преподаватель = N'Иванова Л.П.' ORDER BY o.Балл DESC`,
+        tokens: ['SELECT', 's.Фамилия, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Преподаватель = N'Иванова Л.П.'", 'ORDER BY', 'o.Балл', 'DESC'],
+        distractors: ['ASC', "p.Преподаватель = N'Сериков А.Б.'", 'HAVING'],
+        hint: `Фильтр по полю p.Преподаватель = N'Иванова Л.П.'.`
+      }
+    ]
   },
   {
-    id: 12, module: '6. JOIN + GROUP BY', xp: 55, orderMatters: true,
-    title: 'Средний балл групп',
+    id: 12, module: '6. JOIN + GROUP BY', xp: 55, title: 'Средний балл по категориям',
     theoryTitle: 'JOIN + GROUP BY',
-    theory: `Сначала <code>JOIN</code>, затем <code>GROUP BY</code> и <code>AVG</code>.`,
-    task: `Соедини <code>Оценки o</code> и <code>Студенты s</code>. Выведи <code>s.Группа</code> и <code>ROUND(AVG(o.Балл), 1) AS Средний_балл</code> по убыванию.`,
-    solution: `SELECT s.Группа, ROUND(AVG(o.Балл), 1) AS Средний_балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Группа ORDER BY Средний_балл DESC`,
-    tokens: ['SELECT', 's.Группа,', 'ROUND(AVG(o.Балл), 1) AS Средний_балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Группа', 'ORDER BY', 'Средний_балл', 'DESC'],
-    distractors: ['GROUP BY s.Фамилия', 'ASC', 'HAVING'],
-    hint: 'Группировка по s.Группа.'
+    theory: `Сначала соединяем таблицы через <code>JOIN</code>, затем группируем <code>GROUP BY</code> и считаем <code>AVG</code> / <code>COUNT</code>.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Для каждой учебной группы найти средний балл (округлённый до 1 знака). Отсортировать по среднему баллу по убыванию.`,
+        solution: `SELECT s.Группа, ROUND(AVG(o.Балл), 1) AS Средний_балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Группа ORDER BY Средний_балл DESC`,
+        tokens: ['SELECT', 's.Группа,', 'ROUND(AVG(o.Балл), 1) AS Средний_балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Группа', 'ORDER BY', 'Средний_балл', 'DESC'],
+        distractors: ['GROUP BY s.Фамилия', 'ASC', 'HAVING'],
+        hint: `Соедини Оценки и Студенты, сгруппируй GROUP BY s.Группа.`
+      },
+      {
+        orderMatters: true,
+        task: `Для каждой формы обучения найти количество сдач и средний балл (округлённый до 1 знака). Отсортировать по среднему баллу по убыванию.`,
+        solution: `SELECT s.Форма_обучения, COUNT(*) AS Сдач, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Форма_обучения ORDER BY Средний DESC`,
+        tokens: ['SELECT', 's.Форма_обучения,', 'COUNT(*) AS Сдач,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Форма_обучения', 'ORDER BY', 'Средний', 'DESC'],
+        distractors: ['GROUP BY s.Специальность', 'ASC', 'HAVING'],
+        hint: `Группировка по s.Форма_обучения, агрегаты COUNT(*) и ROUND(AVG(o.Балл), 1).`
+      }
+    ]
   },
   {
-    id: 13, module: '6. JOIN + GROUP BY', xp: 55, orderMatters: true,
-    title: 'Статистика предметов',
+    id: 13, module: '6. JOIN + GROUP BY', xp: 55, title: 'Статистика с двойной сортировкой',
     theoryTitle: 'Двойная сортировка',
-    theory: `Два поля сортировки пишутся через запятую.`,
-    task: `Соедини <code>Оценки o</code> и <code>Предметы p</code>. Выведи <code>p.Название</code>, <code>COUNT(*) AS Сдач</code>, <code>ROUND(AVG(o.Балл), 1) AS Средний</code>. Сортировка: <code>Сдач DESC, p.Название ASC</code>.`,
-    solution: `SELECT p.Название, COUNT(*) AS Сдач, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Предметы p ON o.ID_предмета = p.ID_предмета GROUP BY p.Название ORDER BY Сдач DESC, p.Название ASC`,
-    tokens: ['SELECT', 'p.Название,', 'COUNT(*) AS Сдач,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'GROUP BY p.Название', 'ORDER BY', 'Сдач', 'DESC,', 'p.Название', 'ASC'],
-    distractors: ['GROUP BY p.Преподаватель', 'DESC'],
-    hint: 'GROUP BY p.Название, затем ORDER BY Сдач DESC, p.Название ASC.'
+    theory: `Два критерия сортировки указываются через запятую в <code>ORDER BY</code>.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Для каждого предмета вывести название, количество сдач и средний балл (до 1 знака). Отсортировать по числу сдач по убыванию, затем по названию.`,
+        solution: `SELECT p.Название, COUNT(*) AS Сдач, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Предметы p ON o.ID_предмета = p.ID_предмета GROUP BY p.Название ORDER BY Сдач DESC, p.Название ASC`,
+        tokens: ['SELECT', 'p.Название,', 'COUNT(*) AS Сдач,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'GROUP BY p.Название', 'ORDER BY', 'Сдач', 'DESC,', 'p.Название', 'ASC'],
+        distractors: ['GROUP BY p.Преподаватель', 'DESC'],
+        hint: `GROUP BY p.Название, затем ORDER BY Сдач DESC, p.Название ASC.`
+      },
+      {
+        orderMatters: true,
+        task: `Для каждого студента, имеющего оценки, вывести фамилию, количество сдач и максимальный балл. Отсортировать по максимальному баллу по убыванию, затем по фамилии.`,
+        solution: `SELECT s.Фамилия, COUNT(*) AS Сдач, MAX(o.Балл) AS Макс_балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Фамилия ORDER BY Макс_балл DESC, s.Фамилия ASC`,
+        tokens: ['SELECT', 's.Фамилия,', 'COUNT(*) AS Сдач,', 'MAX(o.Балл) AS Макс_балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Фамилия', 'ORDER BY', 'Макс_балл', 'DESC,', 's.Фамилия', 'ASC'],
+        distractors: ['MIN(o.Балл) AS Мин_балл', 'GROUP BY s.Группа'],
+        hint: `Соедини Оценки и Студенты, GROUP BY s.Фамилия, агрегаты COUNT(*) и MAX(o.Балл).`
+      }
+    ]
   },
   {
-    id: 14, module: '7. LEFT JOIN и подзапросы', xp: 60, orderMatters: false,
-    title: 'Предметы без оценок',
-    theoryTitle: 'LEFT JOIN + IS NULL',
-    theory: `<code>LEFT JOIN</code> + <code>WHERE правая.ID IS NULL</code> находит записи без пары.`,
-    task: `Выведи <code>p.Название</code> и <code>p.Преподаватель</code> предметов, по которым нет оценок.`,
-    solution: `SELECT p.Название, p.Преподаватель FROM Предметы p LEFT JOIN Оценки o ON p.ID_предмета = o.ID_предмета WHERE o.ID_оценки IS NULL`,
-    tokens: ['SELECT', 'p.Название, p.Преподаватель', 'FROM Предметы p', 'LEFT JOIN Оценки o ON p.ID_предмета = o.ID_предмета', 'WHERE', 'o.ID_оценки IS NULL'],
-    distractors: ['JOIN Оценки o ON p.ID_предмета = o.ID_предмета', 'o.ID_оценки IS NOT NULL', 'HAVING'],
-    hint: 'Нужен LEFT JOIN и условие o.ID_оценки IS NULL.'
+    id: 14, module: '7. LEFT JOIN и подзапросы', xp: 60, title: 'LEFT JOIN',
+    theoryTitle: 'LEFT JOIN и записи без пары',
+    theory: `<code>LEFT JOIN</code> сохраняет все строки левой таблицы. Чтобы найти записи без пары, добавляют <code>WHERE правая.ID IS NULL</code>.`,
+    variants: [
+      {
+        orderMatters: false,
+        task: `Вывести название и преподавателя предметов, по которым ещё нет ни одной оценки.`,
+        solution: `SELECT p.Название, p.Преподаватель FROM Предметы p LEFT JOIN Оценки o ON p.ID_предмета = o.ID_предмета WHERE o.ID_оценки IS NULL`,
+        tokens: ['SELECT', 'p.Название, p.Преподаватель', 'FROM Предметы p', 'LEFT JOIN Оценки o ON p.ID_предмета = o.ID_предмета', 'WHERE', 'o.ID_оценки IS NULL'],
+        distractors: ['JOIN Оценки o ON p.ID_предмета = o.ID_предмета', 'o.ID_оценки IS NOT NULL', 'HAVING'],
+        hint: `LEFT JOIN от Предметы к Оценки и условие WHERE o.ID_оценки IS NULL.`
+      },
+      {
+        orderMatters: true,
+        task: `Вывести название каждого предмета и количество оценок по нему (включая предметы без оценок). Отсортировать по количеству оценок по возрастанию, затем по названию.`,
+        solution: `SELECT p.Название, COUNT(o.ID_оценки) AS Оценок FROM Предметы p LEFT JOIN Оценки o ON p.ID_предмета = o.ID_предмета GROUP BY p.Название ORDER BY Оценок ASC, p.Название ASC`,
+        tokens: ['SELECT', 'p.Название,', 'COUNT(o.ID_оценки) AS Оценок', 'FROM Предметы p', 'LEFT JOIN Оценки o ON p.ID_предмета = o.ID_предмета', 'GROUP BY p.Название', 'ORDER BY', 'Оценок', 'ASC,', 'p.Название', 'ASC'],
+        distractors: ['COUNT(*) AS Оценок', 'DESC'],
+        hint: `Важно считать COUNT(o.ID_оценки), а не COUNT(*), иначе NULL посчитается как 1!`
+      }
+    ]
   },
   {
-    id: 15, module: '7. LEFT JOIN и подзапросы', xp: 60, orderMatters: true,
-    title: 'Балл выше среднего',
-    theoryTitle: 'Подзапрос в WHERE',
-    theory: `Подзапрос в скобках возвращает число для сравнения.`,
-    task: `Выведи <code>s.Фамилия</code>, <code>p.Название</code>, <code>o.Балл</code> сдач выше среднего балла по всей таблице. Сортировка: <code>o.Балл DESC</code>.`,
-    solution: `SELECT s.Фамилия, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE o.Балл > (SELECT AVG(Балл) FROM Оценки) ORDER BY o.Балл DESC`,
-    tokens: ['SELECT', 's.Фамилия, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', 'o.Балл > (SELECT AVG(Балл) FROM Оценки)', 'ORDER BY', 'o.Балл', 'DESC'],
-    distractors: ['o.Балл < (SELECT AVG(Балл) FROM Оценки)', 'ASC', 'HAVING'],
-    hint: 'WHERE o.Балл > (SELECT AVG(Балл) FROM Оценки).'
+    id: 15, module: '7. LEFT JOIN и подзапросы', xp: 60, title: 'Подзапрос со средним',
+    theoryTitle: 'Скалярный подзапрос в WHERE',
+    theory: `Подзапрос в скобках возвращает число (например, среднее по всей таблице), с которым сравнивается текущая строка.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Вывести фамилию студента, название предмета и балл для всех сдач, где балл строго выше среднего по всей сессии. Отсортировать по баллу по убыванию.`,
+        solution: `SELECT s.Фамилия, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE o.Балл > (SELECT AVG(Балл) FROM Оценки) ORDER BY o.Балл DESC`,
+        tokens: ['SELECT', 's.Фамилия, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', 'o.Балл > (SELECT AVG(Балл) FROM Оценки)', 'ORDER BY', 'o.Балл', 'DESC'],
+        distractors: ['o.Балл < (SELECT AVG(Балл) FROM Оценки)', 'ASC', 'HAVING'],
+        hint: `WHERE o.Балл > (SELECT AVG(Балл) FROM Оценки).`
+      },
+      {
+        orderMatters: true,
+        task: `Вывести название и количество кредитов предметов, у которых кредитов строго больше среднего по всем предметам. Отсортировать по кредитам по убыванию, затем по названию.`,
+        solution: `SELECT Название, Кредиты FROM Предметы WHERE Кредиты > (SELECT AVG(Кредиты) FROM Предметы) ORDER BY Кредиты DESC, Название ASC`,
+        tokens: ['SELECT', 'Название, Кредиты', 'FROM', 'Предметы', 'WHERE', 'Кредиты > (SELECT AVG(Кредиты) FROM Предметы)', 'ORDER BY', 'Кредиты', 'DESC,', 'Название', 'ASC'],
+        distractors: ['Кредиты < (SELECT AVG(Кредиты) FROM Предметы)', 'HAVING'],
+        hint: `Сравни Кредиты > (SELECT AVG(Кредиты) FROM Предметы).`
+      }
+    ]
   },
   {
-    id: 16, module: '8. Контрольная', xp: 75, orderMatters: true,
-    title: 'Отличники экзаменов',
-    theoryTitle: 'JOIN + AND + ORDER BY',
-    theory: `Собираем три таблицы, двойной фильтр и сортировку.`,
-    task: `Выведи <code>s.Фамилия</code>, <code>s.Специальность</code>, <code>p.Название</code>, <code>o.Балл</code> для <code>p.Форма_контроля = N'Экзамен'</code> и <code>o.Балл &gt;= 85</code>. Сортировка: <code>o.Балл DESC</code>.`,
-    solution: `SELECT s.Фамилия, s.Специальность, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Форма_контроля = N'Экзамен' AND o.Балл >= 85 ORDER BY o.Балл DESC`,
-    tokens: ['SELECT', 's.Фамилия, s.Специальность, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Форма_контроля = N'Экзамен'", 'AND', 'o.Балл >= 85', 'ORDER BY', 'o.Балл', 'DESC'],
-    distractors: ['OR', 'ASC', "p.Форма_контроля = N'Зачет'"],
-    hint: 'Соедини условия через AND.'
+    id: 16, module: '8. Контрольная', xp: 75, title: 'Контрольная 1: JOIN + AND',
+    theoryTitle: 'Экзаменационный запрос',
+    theory: `Комбинация <code>JOIN</code> трёх таблиц, двойного условия <code>AND</code> и сортировки <code>ORDER BY</code>.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Вывести фамилию, специальность, название предмета и балл для экзаменов, сданных на 85 баллов и выше. Отсортировать по баллу по убыванию.`,
+        solution: `SELECT s.Фамилия, s.Специальность, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Форма_контроля = N'Экзамен' AND o.Балл >= 85 ORDER BY o.Балл DESC`,
+        tokens: ['SELECT', 's.Фамилия, s.Специальность, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Форма_контроля = N'Экзамен'", 'AND', 'o.Балл >= 85', 'ORDER BY', 'o.Балл', 'DESC'],
+        distractors: ['OR', 'ASC', "p.Форма_контроля = N'Зачет'"],
+        hint: `Соедини три таблицы и добавь p.Форма_контроля = N'Экзамен' AND o.Балл >= 85.`
+      },
+      {
+        orderMatters: true,
+        task: `Вывести фамилию, группу, название предмета и балл для студентов на гранте, получивших меньше 90 баллов. Отсортировать по баллу по возрастанию.`,
+        solution: `SELECT s.Фамилия, s.Группа, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE s.Форма_обучения = N'Грант' AND o.Балл < 90 ORDER BY o.Балл ASC`,
+        tokens: ['SELECT', 's.Фамилия, s.Группа, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "s.Форма_обучения = N'Грант'", 'AND', 'o.Балл < 90', 'ORDER BY', 'o.Балл', 'ASC'],
+        distractors: ['DESC', 'o.Балл <= 90', "s.Форма_обучения = N'Платное'"],
+        hint: `s.Форма_обучения = N'Грант' AND o.Балл < 90, сортировка ASC.`
+      }
+    ]
   },
   {
-    id: 17, module: '8. Контрольная', xp: 80, orderMatters: true,
-    title: 'Топ студентов (HAVING)',
+    id: 17, module: '8. Контрольная', xp: 80, title: 'Контрольная 2: JOIN + HAVING',
     theoryTitle: 'JOIN + GROUP BY + HAVING',
-    theory: `В <code>GROUP BY</code> указываются все неагрегированные поля.`,
-    task: `Выведи <code>s.Фамилия</code>, <code>s.Группа</code>, <code>COUNT(*) AS Экзаменов</code>, <code>ROUND(AVG(o.Балл), 1) AS Средний</code>, где оценок &gt; 1 и средний &gt;= 85. Сортировка: <code>Средний DESC</code>.`,
-    solution: `SELECT s.Фамилия, s.Группа, COUNT(*) AS Экзаменов, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Фамилия, s.Группа HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85 ORDER BY Средний DESC`,
-    tokens: ['SELECT', 's.Фамилия, s.Группа,', 'COUNT(*) AS Экзаменов,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Фамилия, s.Группа', 'HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85', 'ORDER BY', 'Средний', 'DESC'],
-    distractors: ['WHERE COUNT(*) > 1', 'ASC', 'GROUP BY s.Фамилия'],
-    hint: 'GROUP BY s.Фамилия, s.Группа и HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85.'
+    theory: `В <code>GROUP BY</code> указываются все неагрегированные поля из <code>SELECT</code>.`,
+    variants: [
+      {
+        orderMatters: true,
+        task: `Вывести фамилию, группу, число сдач и средний балл (до 1 знака) для студентов, сдавших больше одного предмета со средним баллом не ниже 85. Отсортировать по среднему баллу по убыванию.`,
+        solution: `SELECT s.Фамилия, s.Группа, COUNT(*) AS Экзаменов, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Фамилия, s.Группа HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85 ORDER BY Средний DESC`,
+        tokens: ['SELECT', 's.Фамилия, s.Группа,', 'COUNT(*) AS Экзаменов,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Фамилия, s.Группа', 'HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85', 'ORDER BY', 'Средний', 'DESC'],
+        distractors: ['WHERE COUNT(*) > 1', 'ASC', 'GROUP BY s.Фамилия'],
+        hint: `GROUP BY s.Фамилия, s.Группа и HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85.`
+      },
+      {
+        orderMatters: true,
+        task: `Вывести название предмета, число сдач и средний балл (до 1 знака) для предметов, которые сдавали не менее 3 раз. Отсортировать по среднему баллу по убыванию.`,
+        solution: `SELECT p.Название, COUNT(*) AS Сдач, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Предметы p ON o.ID_предмета = p.ID_предмета GROUP BY p.Название HAVING COUNT(*) >= 3 ORDER BY Средний DESC`,
+        tokens: ['SELECT', 'p.Название,', 'COUNT(*) AS Сдач,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'GROUP BY p.Название', 'HAVING', 'COUNT(*) >= 3', 'ORDER BY', 'Средний', 'DESC'],
+        distractors: ['WHERE', 'COUNT(*) > 3', 'ASC'],
+        hint: `«Не менее 3 раз» — это HAVING COUNT(*) >= 3.`
+      }
+    ]
   },
   {
-    id: 18, module: '8. Контрольная', xp: 100, orderMatters: false,
-    title: 'Пересдачи (IN)',
+    id: 18, module: '8. Контрольная', xp: 100, title: 'Контрольная 3: Подзапрос IN',
     theoryTitle: 'Подзапрос IN',
-    theory: `<code>WHERE ID_студента IN (SELECT ...)</code> проверяет вхождение в список.`,
-    task: `Выведи <code>Фамилия</code>, <code>Имя</code>, <code>Группа</code> студентов с оценкой ниже 60.`,
-    solution: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE ID_студента IN (SELECT ID_студента FROM Оценки WHERE Балл < 60)`,
-    tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM Студенты', 'WHERE', 'ID_студента IN', '(SELECT ID_студента FROM Оценки WHERE Балл < 60)'],
-    distractors: ['ID_студента NOT IN', '(SELECT ID_студента FROM Оценки WHERE Балл > 60)'],
-    hint: 'Внутри IN выбери ID_студента FROM Оценки WHERE Балл < 60.'
+    theory: `<code>WHERE ID_студента IN (SELECT ...)</code> проверяет вхождение ID в список результатов подзапроса.`,
+    variants: [
+      {
+        orderMatters: false,
+        task: `Используя подзапрос, вывести фамилию, имя и группу студентов, у которых есть хотя бы одна оценка ниже 60 баллов.`,
+        solution: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE ID_студента IN (SELECT ID_студента FROM Оценки WHERE Балл < 60)`,
+        tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM Студенты', 'WHERE', 'ID_студента IN', '(SELECT ID_студента FROM Оценки WHERE Балл < 60)'],
+        distractors: ['ID_студента NOT IN', '(SELECT ID_студента FROM Оценки WHERE Балл > 60)'],
+        hint: `Внутри IN выбери ID_студента FROM Оценки WHERE Балл < 60.`
+      },
+      {
+        orderMatters: false,
+        task: `Используя подзапрос, вывести фамилию, имя и специальность студентов, получивших 100 баллов хотя бы по одному предмету.`,
+        solution: `SELECT Фамилия, Имя, Специальность FROM Студенты WHERE ID_студента IN (SELECT ID_студента FROM Оценки WHERE Балл = 100)`,
+        tokens: ['SELECT', 'Фамилия, Имя, Специальность', 'FROM Студенты', 'WHERE', 'ID_студента IN', '(SELECT ID_студента FROM Оценки WHERE Балл = 100)'],
+        distractors: ['ID_студента NOT IN', '(SELECT ID_предмета FROM Оценки WHERE Балл = 100)'],
+        hint: `Подзапрос должен возвращать ID_студента из Оценки WHERE Балл = 100.`
+      }
+    ]
   }
 ];
 
@@ -1269,7 +1515,7 @@ const QUESTS = [
 // 3. STATE & TOKENS
 // =========================================================
 const STORAGE_KEY = 'sql_quest_card14_v2';
-let state = { currentIdx: 0, xp: 0, completed: {}, mode: 'blocks' };
+let state = { currentIdx: 0, xp: 0, completed: {}, mode: 'blocks', variantMap: {} };
 let bankTokens = [];
 let chosenTokens = [];
 let draggedId = null;
@@ -1277,6 +1523,20 @@ let draggedFrom = null;
 let lastResult = null; // { actual, expected, ok }
 let activeDataTab = 'Студенты';
 let currentSolved = false;
+
+function getVariant(q) {
+  if (!state.variantMap) state.variantMap = {};
+  const vIdx = (state.variantMap[q.id] || 0) % q.variants.length;
+  return { v: q.variants[vIdx], vIdx };
+}
+
+function nextVariant() {
+  const q = QUESTS[state.currentIdx];
+  if (!state.variantMap) state.variantMap = {};
+  state.variantMap[q.id] = ((state.variantMap[q.id] || 0) + 1) % q.variants.length;
+  saveState();
+  loadQuest();
+}
 
 function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) state = { ...state, ...JSON.parse(r) }; } catch (e) {} }
 function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
@@ -1297,8 +1557,9 @@ function classifyToken(text) {
 }
 
 function buildBankForQuest(q) {
+  const { v } = getVariant(q);
   let seq = 1;
-  bankTokens = shuffle([...q.tokens, ...(q.distractors || [])].map(text => ({ id: 't' + (seq++), text, kind: classifyToken(text) })));
+  bankTokens = shuffle([...v.tokens, ...(v.distractors || [])].map(text => ({ id: 't' + (seq++), text, kind: classifyToken(text) })));
   chosenTokens = [];
 }
 
@@ -1491,12 +1752,14 @@ function resetCheckState() {
 
 function loadQuest() {
   const q = QUESTS[state.currentIdx];
+  const { v, vIdx } = getVariant(q);
   lastResult = null;
   resetCheckState();
 
   document.getElementById('stepLabel').textContent = `${q.id} / ${QUESTS.length} · ${q.module.replace(/^\d+\.\s*/, '')}`;
+  document.getElementById('varLabel').textContent = `В${vIdx + 1}/${q.variants.length}`;
   document.getElementById('questTitle').textContent = q.title;
-  document.getElementById('questTask').innerHTML = q.task;
+  document.getElementById('questTask').innerHTML = v.task;
 
   const td = document.getElementById('theoryDetails');
   td.open = false;
@@ -1538,6 +1801,7 @@ function switchHintTab(tab) {
   document.getElementById('hTabCheat').classList.toggle('active', tab === 'cheat');
   const body = document.getElementById('hintSheetBody');
   const q = QUESTS[state.currentIdx];
+  const { v } = getVariant(q);
   if (tab === 'hint') {
     body.innerHTML = `
       <div class="hint-section">
@@ -1546,12 +1810,12 @@ function switchHintTab(tab) {
       </div>
       <div class="hint-section">
         <div class="hint-label">Подсказка</div>
-        <div>${escapeHtml(q.hint)}</div>
+        <div>${escapeHtml(v.hint)}</div>
       </div>
       <details class="theory" style="display:block;margin-bottom:0;">
         <summary><span>Показать готовый ответ</span><svg class="ico chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></summary>
         <div class="theory-body">
-          <pre>${escapeHtml(q.solution)};</pre>
+          <pre>${escapeHtml(v.solution)};</pre>
           <button class="btn-soft" style="margin-top:10px;width:100%;" onclick="autoAssembleSolution()">Собрать за меня</button>
         </div>
       </details>
@@ -1573,11 +1837,12 @@ function switchHintTab(tab) {
 
 function autoAssembleSolution() {
   const q = QUESTS[state.currentIdx];
+  const { v } = getVariant(q);
   let seq = 1;
-  chosenTokens = q.tokens.map(text => ({ id: 'a' + (seq++), text, kind: classifyToken(text) }));
-  bankTokens = (q.distractors || []).map(text => ({ id: 'd' + (seq++), text, kind: classifyToken(text) }));
+  chosenTokens = v.tokens.map(text => ({ id: 'a' + (seq++), text, kind: classifyToken(text) }));
+  bankTokens = (v.distractors || []).map(text => ({ id: 'd' + (seq++), text, kind: classifyToken(text) }));
   renderTokens();
-  document.getElementById('sqlEditor').value = q.solution + ';';
+  document.getElementById('sqlEditor').value = v.solution + ';';
   resetCheckState();
   closeSheets();
 }
@@ -1690,11 +1955,12 @@ function translateError(msg) {
 
 function runAndCheck() {
   const q = QUESTS[state.currentIdx];
-  const expected = executeUserSQL(q.solution);
+  const { v } = getVariant(q);
+  const expected = executeUserSQL(v.solution);
   const fb = document.getElementById('feedbackBanner');
   try {
     const actual = executeUserSQL(getActiveSQL());
-    const cmp = compareResults(actual, expected, q.orderMatters);
+    const cmp = compareResults(actual, expected, v.orderMatters);
     lastResult = { actual, expected, ok: cmp.ok };
     document.getElementById('mobResTabBtn').style.display = 'inline-block';
     showDeskResult('actual');
