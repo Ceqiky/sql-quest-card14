@@ -1094,7 +1094,7 @@ const QUESTS = [
     theory: `<code>AND</code> — оба условия верны. <code>OR</code> — хотя бы одно.`,
     task: `Из <code>Студенты</code> выведи <code>Фамилия</code>, <code>Имя</code>, <code>Группа</code> для <code>N'Информатика'</code> и <code>N'Платное'</code>. Сортировка: <code>Фамилия ASC</code>.`,
     solution: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE Специальность = N'Информатика' AND Форма_обучения = N'Платное' ORDER BY Фамилия ASC`,
-    tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM', 'Студенты', 'WHERE', "Специальность = N'Информатика'", 'AND', "Форма_обучения = N'Платное'", 'ORDER BY', 'Фамилия ASC'],
+    tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM', 'Студенты', 'WHERE', "Специальность = N'Информатика'", 'AND', "Форма_обучения = N'Платное'", 'ORDER BY', 'Фамилия', 'ASC'],
     distractors: ['OR', 'DESC', "N'Экономика'"],
     hint: 'Два условия соединяются словом AND.'
   },
@@ -1149,7 +1149,7 @@ const QUESTS = [
     theory: `Поле без агрегата из <code>SELECT</code> указывается в <code>GROUP BY</code>.`,
     task: `Выведи <code>Группа</code> и <code>COUNT(*) AS Количество</code> из <code>Студенты</code>. Сортировка: <code>Группа ASC</code>.`,
     solution: `SELECT Группа, COUNT(*) AS Количество FROM Студенты GROUP BY Группа ORDER BY Группа ASC`,
-    tokens: ['SELECT', 'Группа,', 'COUNT(*) AS Количество', 'FROM', 'Студенты', 'GROUP BY', 'Группа', 'ORDER BY', 'Группа ASC'],
+    tokens: ['SELECT', 'Группа,', 'COUNT(*) AS Количество', 'FROM', 'Студенты', 'GROUP BY', 'Группа', 'ORDER BY', 'Группа', 'ASC'],
     distractors: ['HAVING', 'DESC', 'WHERE'],
     hint: 'Добавь GROUP BY Группа перед ORDER BY.'
   },
@@ -1160,7 +1160,7 @@ const QUESTS = [
     theory: `Фильтр по агрегатам (<code>AVG</code>, <code>COUNT</code>) пишется только в <code>HAVING</code>.`,
     task: `По <code>Оценки</code> выведи <code>ID_студента</code> и <code>AVG(Балл) AS Средний</code>, где средний <code>&gt;= 85</code>. Сортировка: <code>Средний DESC</code>.`,
     solution: `SELECT ID_студента, AVG(Балл) AS Средний FROM Оценки GROUP BY ID_студента HAVING AVG(Балл) >= 85 ORDER BY Средний DESC`,
-    tokens: ['SELECT', 'ID_студента,', 'AVG(Балл) AS Средний', 'FROM', 'Оценки', 'GROUP BY', 'ID_студента', 'HAVING', 'AVG(Балл) >= 85', 'ORDER BY', 'Средний DESC'],
+    tokens: ['SELECT', 'ID_студента,', 'AVG(Балл) AS Средний', 'FROM', 'Оценки', 'GROUP BY', 'ID_студента', 'HAVING', 'AVG(Балл) >= 85', 'ORDER BY', 'Средний', 'DESC'],
     distractors: ['WHERE', 'ASC', 'COUNT(*) >= 85'],
     hint: 'После GROUP BY ID_студента ставим HAVING AVG(Балл) >= 85.'
   },
@@ -1182,8 +1182,8 @@ const QUESTS = [
     theory: `После <code>JOIN</code> можно фильтровать по полю любой таблицы.`,
     task: `Выведи <code>s.Фамилия</code>, <code>s.Группа</code>, <code>o.Балл</code> по предмету <code>N'Базы данных'</code>. Сортировка: <code>o.Балл DESC</code>.`,
     solution: `SELECT s.Фамилия, s.Группа, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Название = N'Базы данных' ORDER BY o.Балл DESC`,
-    tokens: ['SELECT', 's.Фамилия, s.Группа, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Название = N'Базы данных'", 'ORDER BY', 'o.Балл DESC'],
-    distractors: ['o.Балл ASC', "p.Название = N'Статистика'", 'GROUP BY'],
+    tokens: ['SELECT', 's.Фамилия, s.Группа, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Название = N'Базы данных'", 'ORDER BY', 'o.Балл', 'DESC'],
+    distractors: ['ASC', "p.Название = N'Статистика'", 'GROUP BY'],
     hint: `WHERE p.Название = N'Базы данных' и ORDER BY o.Балл DESC.`
   },
   {
@@ -1193,8 +1193,8 @@ const QUESTS = [
     theory: `Сначала <code>JOIN</code>, затем <code>GROUP BY</code> и <code>AVG</code>.`,
     task: `Соедини <code>Оценки o</code> и <code>Студенты s</code>. Выведи <code>s.Группа</code> и <code>ROUND(AVG(o.Балл), 1) AS Средний_балл</code> по убыванию.`,
     solution: `SELECT s.Группа, ROUND(AVG(o.Балл), 1) AS Средний_балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Группа ORDER BY Средний_балл DESC`,
-    tokens: ['SELECT', 's.Группа,', 'ROUND(AVG(o.Балл), 1) AS Средний_балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Группа', 'ORDER BY Средний_балл DESC'],
-    distractors: ['GROUP BY s.Фамилия', 'ORDER BY Средний_балл ASC', 'HAVING'],
+    tokens: ['SELECT', 's.Группа,', 'ROUND(AVG(o.Балл), 1) AS Средний_балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Группа', 'ORDER BY', 'Средний_балл', 'DESC'],
+    distractors: ['GROUP BY s.Фамилия', 'ASC', 'HAVING'],
     hint: 'Группировка по s.Группа.'
   },
   {
@@ -1204,8 +1204,8 @@ const QUESTS = [
     theory: `Два поля сортировки пишутся через запятую.`,
     task: `Соедини <code>Оценки o</code> и <code>Предметы p</code>. Выведи <code>p.Название</code>, <code>COUNT(*) AS Сдач</code>, <code>ROUND(AVG(o.Балл), 1) AS Средний</code>. Сортировка: <code>Сдач DESC, p.Название ASC</code>.`,
     solution: `SELECT p.Название, COUNT(*) AS Сдач, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Предметы p ON o.ID_предмета = p.ID_предмета GROUP BY p.Название ORDER BY Сдач DESC, p.Название ASC`,
-    tokens: ['SELECT', 'p.Название,', 'COUNT(*) AS Сдач,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'GROUP BY p.Название', 'ORDER BY Сдач DESC, p.Название ASC'],
-    distractors: ['GROUP BY p.Преподаватель', 'ORDER BY Сдач ASC'],
+    tokens: ['SELECT', 'p.Название,', 'COUNT(*) AS Сдач,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'GROUP BY p.Название', 'ORDER BY', 'Сдач', 'DESC,', 'p.Название', 'ASC'],
+    distractors: ['GROUP BY p.Преподаватель', 'DESC'],
     hint: 'GROUP BY p.Название, затем ORDER BY Сдач DESC, p.Название ASC.'
   },
   {
@@ -1226,8 +1226,8 @@ const QUESTS = [
     theory: `Подзапрос в скобках возвращает число для сравнения.`,
     task: `Выведи <code>s.Фамилия</code>, <code>p.Название</code>, <code>o.Балл</code> сдач выше среднего балла по всей таблице. Сортировка: <code>o.Балл DESC</code>.`,
     solution: `SELECT s.Фамилия, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE o.Балл > (SELECT AVG(Балл) FROM Оценки) ORDER BY o.Балл DESC`,
-    tokens: ['SELECT', 's.Фамилия, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', 'o.Балл > (SELECT AVG(Балл) FROM Оценки)', 'ORDER BY o.Балл DESC'],
-    distractors: ['o.Балл < (SELECT AVG(Балл) FROM Оценки)', 'HAVING'],
+    tokens: ['SELECT', 's.Фамилия, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', 'o.Балл > (SELECT AVG(Балл) FROM Оценки)', 'ORDER BY', 'o.Балл', 'DESC'],
+    distractors: ['o.Балл < (SELECT AVG(Балл) FROM Оценки)', 'ASC', 'HAVING'],
     hint: 'WHERE o.Балл > (SELECT AVG(Балл) FROM Оценки).'
   },
   {
@@ -1237,8 +1237,8 @@ const QUESTS = [
     theory: `Собираем три таблицы, двойной фильтр и сортировку.`,
     task: `Выведи <code>s.Фамилия</code>, <code>s.Специальность</code>, <code>p.Название</code>, <code>o.Балл</code> для <code>p.Форма_контроля = N'Экзамен'</code> и <code>o.Балл &gt;= 85</code>. Сортировка: <code>o.Балл DESC</code>.`,
     solution: `SELECT s.Фамилия, s.Специальность, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Форма_контроля = N'Экзамен' AND o.Балл >= 85 ORDER BY o.Балл DESC`,
-    tokens: ['SELECT', 's.Фамилия, s.Специальность, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Форма_контроля = N'Экзамен'", 'AND', 'o.Балл >= 85', 'ORDER BY o.Балл DESC'],
-    distractors: ['OR', "p.Форма_контроля = N'Зачет'"],
+    tokens: ['SELECT', 's.Фамилия, s.Специальность, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Форма_контроля = N'Экзамен'", 'AND', 'o.Балл >= 85', 'ORDER BY', 'o.Балл', 'DESC'],
+    distractors: ['OR', 'ASC', "p.Форма_контроля = N'Зачет'"],
     hint: 'Соедини условия через AND.'
   },
   {
@@ -1248,8 +1248,8 @@ const QUESTS = [
     theory: `В <code>GROUP BY</code> указываются все неагрегированные поля.`,
     task: `Выведи <code>s.Фамилия</code>, <code>s.Группа</code>, <code>COUNT(*) AS Экзаменов</code>, <code>ROUND(AVG(o.Балл), 1) AS Средний</code>, где оценок &gt; 1 и средний &gt;= 85. Сортировка: <code>Средний DESC</code>.`,
     solution: `SELECT s.Фамилия, s.Группа, COUNT(*) AS Экзаменов, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Фамилия, s.Группа HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85 ORDER BY Средний DESC`,
-    tokens: ['SELECT', 's.Фамилия, s.Группа,', 'COUNT(*) AS Экзаменов,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Фамилия, s.Группа', 'HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85', 'ORDER BY Средний DESC'],
-    distractors: ['WHERE COUNT(*) > 1', 'GROUP BY s.Фамилия'],
+    tokens: ['SELECT', 's.Фамилия, s.Группа,', 'COUNT(*) AS Экзаменов,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Фамилия, s.Группа', 'HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85', 'ORDER BY', 'Средний', 'DESC'],
+    distractors: ['WHERE COUNT(*) > 1', 'ASC', 'GROUP BY s.Фамилия'],
     hint: 'GROUP BY s.Фамилия, s.Группа и HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85.'
   },
   {
