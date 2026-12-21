@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#f8fafc" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -78,9 +78,14 @@
       -webkit-appearance: none;
       appearance: none;
     }
-    button:focus-visible, textarea:focus-visible {
+    button:focus-visible {
       outline: 2px solid var(--green);
       outline-offset: 2px;
+    }
+    textarea:focus, textarea:focus-visible {
+      outline: none;
+      border-color: var(--green);
+      box-shadow: inset 0 0 0 1px var(--green);
     }
 
     .ico {
@@ -470,8 +475,21 @@
       flex-wrap: wrap;
     }
     .feedback.show { display: flex; }
-    .feedback.ok { background: var(--green-soft); color: var(--green-ink); }
+    .feedback.ok { background: var(--green-soft); color: var(--green-ink); flex-direction: column; align-items: stretch; gap: 6px; }
     .feedback.err { background: var(--err-soft); color: var(--err-ink); }
+    .solved-code {
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(22, 163, 74, 0.25);
+      border-radius: 8px;
+      padding: 8px 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-weight: 500;
+    }
 
     /* CLEAN ACTION BAR: [💡] [↺] [   Проверить   ] */
     .action-bar {
@@ -873,13 +891,7 @@
   <!-- MAIN STAGE -->
   <main class="stage" id="stagePane">
     <div class="stage-top">
-      <div class="step-wrap">
-        <span class="step-label" id="stepLabel">1 / 18</span>
-        <button class="var-btn" id="varBtn" onclick="nextVariant()" title="Другой вариант по этой теме">
-          <svg class="ico" viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
-          <span id="varLabel">В1</span>
-        </button>
-      </div>
+      <span class="step-label" id="stepLabel">1 / 18</span>
       <div class="seg">
         <button class="seg-btn active" id="modeBlocksBtn" onclick="setMode('blocks')">Блоки</button>
         <button class="seg-btn" id="modeCodeBtn" onclick="setMode('code')">Код</button>
@@ -1516,7 +1528,8 @@ const QUESTS = [
 // 3. STATE & TOKENS
 // =========================================================
 const STORAGE_KEY = 'sql_quest_card14_v2';
-let state = { currentIdx: 0, xp: 0, completed: {}, mode: 'blocks', variantMap: {} };
+let state = { currentIdx: 0, xp: 0, completed: {}, mode: 'blocks' };
+let sessionVariants = {}; // Randomized fresh on every page refresh!
 let bankTokens = [];
 let chosenTokens = [];
 let draggedId = null;
@@ -1525,18 +1538,16 @@ let lastResult = null; // { actual, expected, ok }
 let activeDataTab = 'Студенты';
 let currentSolved = false;
 
-function getVariant(q) {
-  if (!state.variantMap) state.variantMap = {};
-  const vIdx = (state.variantMap[q.id] || 0) % q.variants.length;
-  return { v: q.variants[vIdx], vIdx };
+function initSessionVariants() {
+  sessionVariants = {};
+  QUESTS.forEach(q => {
+    sessionVariants[q.id] = Math.floor(Math.random() * q.variants.length);
+  });
 }
 
-function nextVariant() {
-  const q = QUESTS[state.currentIdx];
-  if (!state.variantMap) state.variantMap = {};
-  state.variantMap[q.id] = ((state.variantMap[q.id] || 0) + 1) % q.variants.length;
-  saveState();
-  loadQuest();
+function getVariant(q) {
+  const vIdx = (sessionVariants[q.id] || 0) % q.variants.length;
+  return { v: q.variants[vIdx], vIdx };
 }
 
 function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) state = { ...state, ...JSON.parse(r) }; } catch (e) {} }
@@ -1758,7 +1769,6 @@ function loadQuest() {
   resetCheckState();
 
   document.getElementById('stepLabel').textContent = `${q.id} / ${QUESTS.length} · ${q.module.replace(/^\d+\.\s*/, '')}`;
-  document.getElementById('varLabel').textContent = `В${vIdx + 1}/${q.variants.length}`;
   document.getElementById('questTitle').textContent = q.title;
   document.getElementById('questTask').innerHTML = v.task;
 
@@ -1969,8 +1979,9 @@ function runAndCheck() {
     if (cmp.ok) {
       const first = !state.completed[q.id];
       if (first) { state.completed[q.id] = true; state.xp += q.xp; saveState(); updateHeader(); renderQuestLists(); }
+      const formattedCode = getActiveSQL().trim() + ';';
       fb.className = 'feedback show ok';
-      fb.innerHTML = `<span>Верно${first ? ` · +${q.xp} XP` : ''}</span>`;
+      fb.innerHTML = `<span>Верно${first ? ` · +${q.xp} XP` : ''}</span><pre class="solved-code">${escapeHtml(formattedCode)}</pre>`;
       const btn = document.getElementById('checkBtn');
       if (state.currentIdx < QUESTS.length - 1) {
         btn.textContent = 'Дальше →';
@@ -2029,6 +2040,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 loadState();
+initSessionVariants();
 initDB();
 showDataTab('Студенты');
 loadQuest();
