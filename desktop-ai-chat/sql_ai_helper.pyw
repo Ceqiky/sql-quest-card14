@@ -120,16 +120,8 @@ class CopilotStyleSqlChat:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("GitHub Copilot Chat")
-        sw = self.root.winfo_screenwidth()
-        sh = self.root.winfo_screenheight()
-        # Exact SSMS 22 right-docked pane slot on 1920x1200 (leaves top toolbars & bottom status bar visible)
-        top_y = int(sh * 0.083)      # ~100px on 1200p (below SSMS menu + toolbars)
-        bottom_gap = int(sh * 0.064) # ~76px (above SSMS status bar + Windows taskbar)
-        right_gap = 6
-        win_w = max(420, int(sw * 0.276))  # ~530px on 1920p, matches SSMS Copilot pane
-        win_h = max(560, sh - top_y - bottom_gap)
-        win_x = max(0, sw - win_w - right_gap)
-        self.root.geometry(f"{win_w}x{win_h}+{win_x}+{top_y}")
+        # Exact measured SSMS 22 right-docked slot on ASUS Vivobook S 16 (1920x1200)
+        self.root.geometry("533x1070+1382+99")
         self.root.overrideredirect(True)
         self.root.configure(bg="#4a76a8")  # Exact crisp SSMS 22 active pane border color
 
