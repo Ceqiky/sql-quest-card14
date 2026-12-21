@@ -15,6 +15,15 @@ except Exception:
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OLLAMA_URL = "http://127.0.0.1:11434"
 MODEL = "qwen2.5-coder:3b"
+# Tuned for ASUS Vivobook S 16 (Intel Core i7-13620H: 6 P-cores + 4 E-cores, 16 GB RAM)
+OLLAMA_OPTIONS = {
+    "temperature": 0.15,
+    "num_thread": 6,     # Pin to the 6 physical P-cores (faster & quieter than spilling onto E-cores)
+    "num_ctx": 2048,     # Fast prefill + low RAM footprint for 16 GB laptop
+    "num_batch": 512,
+    "num_predict": 320,  # Concise, fast exam answers without rambling
+}
+KEEP_ALIVE = "30m"       # Keep model warm in RAM so replies start immediately
 
 CARDS = {
     1: ("№1 Библиотека", "БД: Библиотека\n- Студенты (ID_студента, Фамилия, Имя, Группа, Курс)\n- Книги (ID_книги, Название, Автор, Жанр, Год_издания, Количество_экз)\n- Выдачи (ID_выдачи, ID_студента, ID_книги, Дата_выдачи, Дата_возврата)"),
@@ -107,7 +116,12 @@ class CopilotStyleSqlChat:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("GitHub Copilot Chat")
-        self.root.geometry("440x760+860+40")
+        sw = self.root.winfo_screenwidth()
+        sh = self.root.winfo_screenheight()
+        win_w = 430
+        win_h = max(620, sh - 86)
+        win_x = max(0, sw - win_w - 8)
+        self.root.geometry(f"{win_w}x{win_h}+{win_x}+8")
         self.root.overrideredirect(True)  # Exact SSMS frameless docked pane (no red X!)
         self.root.configure(bg="#b8c4cf")  # Subtle SSMS 1px outer frame border
 
@@ -133,6 +147,29 @@ class CopilotStyleSqlChat:
         self._build_ui()
         self.root.bind_all("<Control-KeyPress>", self._on_global_ctrl)
         self.root.after(10, self._show_in_taskbar)
+        self.root.after(150, self._warmup_model)
+
+    def _warmup_model(self):
+        """Preload model into RAM on launch so the first answer is instant."""
+        def worker():
+            try:
+                payload = json.dumps({
+                    "model": MODEL,
+                    "keep_alive": KEEP_ALIVE,
+                    "options": OLLAMA_OPTIONS,
+                    "messages": []
+                }).encode("utf-8")
+                req = urllib.request.Request(
+                    f"{OLLAMA_URL}/api/chat",
+                    data=payload,
+                    headers={"Content-Type": "application/json"},
+                    method="POST"
+                )
+                with urllib.request.urlopen(req, timeout=20):
+                    pass
+            except Exception:
+                pass
+        threading.Thread(target=worker, daemon=True).start()
 
     def _show_in_taskbar(self):
         """Show frameless overrideredirect window in Windows taskbar and Alt+Tab."""
@@ -626,7 +663,8 @@ class CopilotStyleSqlChat:
                 payload = json.dumps({
                     "model": MODEL,
                     "stream": True,
-                    "options": {"temperature": 0.2},
+                    "keep_alive": KEEP_ALIVE,
+                    "options": OLLAMA_OPTIONS,
                     "messages": [{"role": "system", "content": sys_prompt}] + self.messages[-6:]
                 }).encode("utf-8")
                 req = urllib.request.Request(
