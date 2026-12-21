@@ -433,6 +433,7 @@
     }
     .token:active { transform: translateY(2px); box-shadow: none; }
     .token.dragging { opacity: 0.35; }
+    .token.drop-before { outline: 2px solid var(--green); outline-offset: 1px; }
 
     textarea#sqlEditor {
       width: 100%;
@@ -1717,14 +1718,68 @@ function renderQuestLists() {
   });
 }
 
+function getDropInsertIndex(clientX, clientY, ignoreId) {
+  const dz = document.getElementById('dropZone');
+  const els = Array.from(dz.querySelectorAll('.token'));
+  for (let i = 0; i < els.length; i++) {
+    const el = els[i];
+    if (el.dataset.id === ignoreId) continue;
+    const r = el.getBoundingClientRect();
+    if (clientY < r.top - 4) {
+      return chosenTokens.findIndex(t => t.id === el.dataset.id);
+    }
+    if (clientY <= r.bottom + 6 && clientX < r.left + r.width / 2) {
+      return chosenTokens.findIndex(t => t.id === el.dataset.id);
+    }
+  }
+  return chosenTokens.length;
+}
+
+function clearDropIndicators() {
+  document.querySelectorAll('#dropZone .token.drop-before').forEach(e => e.classList.remove('drop-before'));
+}
+
+function highlightDropTarget(insertIdx, ignoreId) {
+  clearDropIndicators();
+  if (insertIdx < chosenTokens.length) {
+    const targetTok = chosenTokens[insertIdx];
+    if (targetTok && targetTok.id !== ignoreId) {
+      const targetEl = document.querySelector(`#dropZone .token[data-id="${targetTok.id}"]`);
+      if (targetEl) targetEl.classList.add('drop-before');
+    }
+  }
+}
+
+function insertTokenAt(id, source, insertIdx) {
+  if (source === 'bank') {
+    const fromIdx = bankTokens.findIndex(t => t.id === id);
+    if (fromIdx === -1) return;
+    const [item] = bankTokens.splice(fromIdx, 1);
+    const idx = Math.max(0, Math.min(insertIdx, chosenTokens.length));
+    chosenTokens.splice(idx, 0, item);
+  } else {
+    const fromIdx = chosenTokens.findIndex(t => t.id === id);
+    if (fromIdx === -1) return;
+    const [item] = chosenTokens.splice(fromIdx, 1);
+    let idx = insertIdx;
+    if (fromIdx < idx) idx--;
+    idx = Math.max(0, Math.min(idx, chosenTokens.length));
+    chosenTokens.splice(idx, 0, item);
+  }
+  renderTokens();
+}
+
 function makeTokenEl(tok, source) {
   const el = document.createElement('button');
   el.type = 'button';
   el.className = `token ${tok.kind || classifyToken(tok.text)}`;
   el.textContent = tok.text;
+  el.dataset.id = tok.id;
   el.draggable = true;
 
+  let suppressClick = false;
   el.addEventListener('click', () => {
+    if (suppressClick) { suppressClick = false; return; }
     if (source === 'bank') moveToDrop(tok.id);
     else moveToBank(tok.id);
     resetCheckState();
@@ -1739,6 +1794,7 @@ function makeTokenEl(tok, source) {
   el.addEventListener('dragend', () => {
     el.classList.remove('dragging');
     document.getElementById('dropZone').classList.remove('over');
+    clearDropIndicators();
     draggedId = null; draggedFrom = null;
   });
 
@@ -1748,14 +1804,7 @@ function makeTokenEl(tok, source) {
       e.preventDefault(); e.stopPropagation();
       if (!draggedId || draggedId === tok.id) return;
       const targetIdx = chosenTokens.findIndex(t => t.id === tok.id);
-      if (draggedFrom === 'bank') {
-        const i = bankTokens.findIndex(t => t.id === draggedId);
-        if (i > -1) chosenTokens.splice(targetIdx, 0, bankTokens.splice(i, 1)[0]);
-      } else {
-        const i = chosenTokens.findIndex(t => t.id === draggedId);
-        if (i > -1) chosenTokens.splice(targetIdx, 0, chosenTokens.splice(i, 1)[0]);
-      }
-      renderTokens();
+      insertTokenAt(draggedId, draggedFrom, targetIdx);
       resetCheckState();
     });
   }
@@ -1770,18 +1819,32 @@ function makeTokenEl(tok, source) {
     ghost.style.left = (t.clientX - ghost.offsetWidth / 2) + 'px';
     ghost.style.top = (t.clientY - ghost.offsetHeight / 2) + 'px';
     const dz = document.getElementById('dropZone').getBoundingClientRect();
-    document.getElementById('dropZone').classList.toggle('over', t.clientX >= dz.left && t.clientX <= dz.right && t.clientY >= dz.top && t.clientY <= dz.bottom);
+    const inside = t.clientX >= dz.left && t.clientX <= dz.right && t.clientY >= dz.top && t.clientY <= dz.bottom;
+    document.getElementById('dropZone').classList.toggle('over', inside);
+    if (inside) {
+      const idx = getDropInsertIndex(t.clientX, t.clientY, tok.id);
+      highlightDropTarget(idx, tok.id);
+    } else {
+      clearDropIndicators();
+    }
   }, { passive: false });
   el.addEventListener('touchend', (e) => {
     if (!moved) return;
+    suppressClick = true;
+    setTimeout(() => { suppressClick = false; }, 250);
     const t = e.changedTouches[0];
     if (ghost) { ghost.remove(); ghost = null; }
     el.classList.remove('dragging');
+    clearDropIndicators();
     const dz = document.getElementById('dropZone').getBoundingClientRect();
     document.getElementById('dropZone').classList.remove('over');
     const inside = t.clientX >= dz.left && t.clientX <= dz.right && t.clientY >= dz.top && t.clientY <= dz.bottom;
-    if (source === 'bank' && inside) moveToDrop(tok.id);
-    else if (source === 'drop' && !inside) moveToBank(tok.id);
+    if (inside) {
+      const idx = getDropInsertIndex(t.clientX, t.clientY, tok.id);
+      insertTokenAt(tok.id, source, idx);
+    } else if (source === 'drop') {
+      moveToBank(tok.id);
+    }
     resetCheckState();
   });
 
