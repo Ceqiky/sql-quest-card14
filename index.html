@@ -47,6 +47,11 @@
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html {
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+    }
+
     body {
       font-family: var(--sans);
       background: var(--bg);
@@ -56,10 +61,19 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
       -webkit-font-smoothing: antialiased;
     }
 
-    button { font-family: inherit; cursor: pointer; }
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      -webkit-appearance: none;
+      appearance: none;
+    }
     button:focus-visible, textarea:focus-visible {
       outline: 2px solid var(--indigo-ink);
       outline-offset: 2px;
@@ -757,19 +771,43 @@
     .mobile-history-pane { display: none; }
 
     @media (max-width: 780px) {
-      body { min-height: 100dvh; }
-      .topbar { padding: 0 12px; gap: 10px; height: 52px; }
-      .brand { font-size: 14.5px; gap: 6px; }
-      .brand-dot { width: 25px; height: 25px; font-size: 12.5px; }
-      .progress-wrap { max-width: none; gap: 6px; }
-      .progress-count { display: none; }
+      body {
+        min-height: 100dvh;
+        font-size: 15px;
+        background: var(--bg);
+      }
+
+      /* Clean iOS frosted topbar */
+      .topbar {
+        height: 52px;
+        padding: 0 14px;
+        gap: 10px;
+        background: rgba(255, 255, 255, 0.9);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+      .brand-name { display: none; }
+      .brand-dot { width: 28px; height: 28px; font-size: 14px; }
+      .progress-wrap { max-width: none; gap: 8px; }
+      .progress-track { height: 8px; }
+      .progress-count { font-size: 12px; }
       .top-stats { gap: 6px; }
-      .xp-badge { font-size: 11.5px; padding: 4px 9px; }
-      #historyTopBtn { display: none; }
+      .xp-badge { font-size: 12px; padding: 4px 10px; }
+      #historyTopBtn, #resetTopBtn { display: none; }
+      #cheatTopBtn {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #cheatTopBtn .btn-label { display: none; }
 
       .cockpit {
         display: block;
-        padding: 12px 12px calc(82px + env(safe-area-inset-bottom));
+        padding: 12px 14px calc(86px + env(safe-area-inset-bottom));
         min-height: calc(100dvh - 52px);
       }
 
@@ -779,9 +817,18 @@
         max-height: none !important;
         overflow: visible;
       }
-      body[data-mtab="tasks"] .sidebar { display: flex; }
-      body[data-mtab="build"] .builder-pane { display: flex; padding: 16px 15px; }
-      body[data-mtab="data"] .data-pane { display: flex; }
+      body[data-mtab="tasks"] .sidebar {
+        display: flex;
+        border-radius: 16px;
+        padding: 12px;
+      }
+      body[data-mtab="build"] .builder-pane {
+        display: flex;
+        padding: 18px 16px 20px;
+        border-radius: 18px;
+        touch-action: pan-y;
+      }
+      body[data-mtab="data"] .data-pane { display: flex; gap: 12px; }
       body[data-mtab="history"] .mobile-history-pane {
         display: block;
         background: var(--surface);
@@ -790,17 +837,106 @@
         box-shadow: var(--shadow);
       }
 
-      .token { padding: 10px 13px; font-size: 13px; min-height: 40px; }
-      .drop-zone { min-height: 108px; padding: 10px; }
-      textarea#sqlEditor { font-size: 16px; min-height: 150px; }
-      .btn { padding: 10px 15px; min-height: 42px; }
-      .btn-sm { min-height: 36px; padding: 6px 11px; }
-      .actions { flex-direction: column; align-items: stretch; }
-      .actions-left, .actions-right { justify-content: space-between; }
-      .actions-left .btn-primary { flex: 1; }
-      .data-card { min-height: 280px; }
-      .result-card { max-height: none; }
+      /* iOS HIG Typography & clean spacing */
+      .stage-head { margin-bottom: 12px; gap: 8px; }
+      .lesson-pill { font-size: 12px; padding: 4px 10px; }
+      .mode-switch { padding: 3px; border-radius: 10px; }
+      .mode-btn { padding: 6px 12px; font-size: 12.5px; }
+      .mode-btn .desk-only { display: none; }
 
+      h1.q-title { font-size: 21px; line-height: 1.25; margin-bottom: 8px; }
+      .q-task { font-size: 15.5px; line-height: 1.5; margin-bottom: 14px; }
+      .q-task code { font-size: 14px; padding: 2px 6px; }
+
+      details.theory-details { padding: 11px 13px; margin-bottom: 14px; }
+      .theory-summary { font-size: 13.5px; }
+      .theory-content { font-size: 13.5px; line-height: 1.5; }
+      .theory-content pre { font-size: 12.5px; }
+
+      .builder-label { font-size: 12.5px; margin-bottom: 8px; }
+      .legend { display: none; }
+
+      .drop-zone {
+        min-height: 112px;
+        padding: 12px;
+        gap: 8px;
+        border-radius: 16px;
+      }
+      .drop-placeholder { font-size: 14px; }
+      .bank-zone { gap: 9px; margin-top: 8px; }
+      .token {
+        padding: 10px 14px;
+        font-size: 14px;
+        min-height: 42px;
+        border-radius: 12px;
+      }
+
+      /* Hide duplicate Live SQL box when building with blocks on mobile */
+      body[data-mode="blocks"] .sql-preview { display: none; }
+      textarea#sqlEditor {
+        font-size: 16px;
+        min-height: 156px;
+        padding: 14px;
+        border-radius: 14px;
+      }
+
+      /* Clean mobile action stack */
+      .actions {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        margin-top: 16px;
+        padding-top: 14px;
+      }
+      .actions-left {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      .actions-left .btn-primary {
+        width: 100%;
+        min-height: 48px;
+        font-size: 16px;
+        border-radius: 14px;
+      }
+      .actions-left .btn-soft { display: none; }
+      .actions-right {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .actions-right .nav-arrow { display: none; }
+      .mobile-only-btn { display: inline-flex !important; justify-content: center; align-items: center; }
+      .actions-right .btn {
+        min-height: 40px;
+        font-size: 13px;
+        padding: 8px 6px;
+        border-radius: 11px;
+        justify-content: center;
+      }
+
+      .swipe-hint {
+        display: block !important;
+        text-align: center;
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 10px;
+      }
+
+      /* Sidebar quest list on mobile */
+      .q-item { padding: 11px 10px; font-size: 15px; gap: 10px; border-radius: 12px; }
+      .q-circle { width: 24px; height: 24px; font-size: 12px; }
+      .mod-label { font-size: 11.5px; padding: 14px 8px 6px; }
+
+      /* Tables on mobile */
+      .data-card { min-height: 300px; padding: 14px; }
+      .result-card { max-height: none; min-height: 170px; padding: 14px; }
+      .tab-btn { font-size: 13px; padding: 7px 13px; }
+      table { font-size: 13px; }
+      th, td { padding: 8px 10px; }
+      .table-wrap { -webkit-overflow-scrolling: touch; }
+
+      /* iOS native translucent bottom tab bar */
       .mobile-nav {
         position: fixed;
         bottom: 0;
@@ -809,30 +945,56 @@
         z-index: 60;
         display: grid;
         grid-template-columns: repeat(4, 1fr);
-        background: var(--surface);
-        border-top: 1px solid var(--hairline);
+        background: rgba(255, 255, 255, 0.92);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-top: 1px solid rgba(226, 232, 240, 0.85);
         padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-        box-shadow: 0 -2px 12px rgba(22, 32, 42, 0.06);
       }
       .mnav-btn {
         border: none;
         background: transparent;
         color: var(--muted);
         font-size: 11px;
-        font-weight: 700;
-        padding: 6px 4px;
+        font-weight: 600;
+        padding: 5px 4px;
         border-radius: 10px;
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 2px;
+        gap: 3px;
+        position: relative;
       }
-      .mnav-btn span.ico { font-size: 15px; line-height: 1; }
+      .mnav-btn svg {
+        width: 22px;
+        height: 22px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.85;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
       .mnav-btn.active {
-        color: var(--indigo-ink);
-        background: var(--indigo-soft);
+        color: var(--primary);
+        font-weight: 700;
       }
+      .mnav-dot {
+        position: absolute;
+        top: 4px;
+        right: calc(50% - 16px);
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--primary);
+        display: none;
+      }
+      .mnav-dot.show { display: block; }
     }
+
+    .mobile-only-btn, .swipe-hint, .mob-only { display: none; }
+    @media (max-width: 780px) { .mob-only { display: inline; } }
+    .cheat-ico { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: none; }
+    @media (max-width: 780px) { .cheat-ico { display: block; } }
   </style>
 </head>
 <body>
@@ -840,7 +1002,7 @@
 <header class="topbar">
   <div class="brand">
     <span class="brand-dot">Q</span>
-    SQL Quest
+    <span class="brand-name">SQL Quest</span>
   </div>
 
   <div class="progress-wrap">
@@ -851,8 +1013,11 @@
   <div class="top-stats">
     <span class="xp-badge" id="xpBadge">0 XP</span>
     <button class="btn btn-soft btn-sm" id="historyTopBtn" onclick="openHistoryModal()">История</button>
-    <button class="btn btn-soft btn-sm" onclick="openCheatSheet()">Шпаргалка</button>
-    <button class="btn btn-soft btn-sm" onclick="resetProgress()" title="Сбросить прогресс">↺</button>
+    <button class="btn btn-soft btn-sm" id="cheatTopBtn" onclick="openCheatSheet()" aria-label="Шпаргалка">
+      <svg class="cheat-ico" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span class="btn-label">Шпаргалка</span>
+    </button>
+    <button class="btn btn-soft btn-sm" id="resetTopBtn" onclick="resetProgress()" title="Сбросить прогресс">↺</button>
   </div>
 </header>
 
@@ -865,8 +1030,8 @@
     <div class="stage-head">
       <span class="lesson-pill" id="lessonPill">Урок 1</span>
       <div class="mode-switch">
-        <button class="mode-btn active" id="modeBlocksBtn" onclick="setMode('blocks')">Собрать из блоков</button>
-        <button class="mode-btn" id="modeCodeBtn" onclick="setMode('code')">Писать код</button>
+        <button class="mode-btn active" id="modeBlocksBtn" onclick="setMode('blocks')"><span class="desk-only">Собрать из блоков</span><span class="mob-only">Блоки</span></button>
+        <button class="mode-btn" id="modeCodeBtn" onclick="setMode('code')"><span class="desk-only">Писать код</span><span class="mob-only">Код</span></button>
       </div>
     </div>
 
@@ -915,10 +1080,13 @@
       </div>
       <div class="actions-right">
         <button class="btn btn-soft btn-sm" id="hintBtn" onclick="cycleHint()">Подсказка</button>
-        <button class="btn btn-soft btn-sm" onclick="prevQuest()" aria-label="Назад">←</button>
-        <button class="btn btn-soft btn-sm" onclick="nextQuest()" aria-label="Вперёд">→</button>
+        <button class="btn btn-soft btn-sm mobile-only-btn" onclick="clearBlocks()">Сбросить</button>
+        <button class="btn btn-soft btn-sm mobile-only-btn" onclick="runOnly(); setMobileTab('data');">Результат</button>
+        <button class="btn btn-soft btn-sm nav-arrow" onclick="prevQuest()" aria-label="Назад">←</button>
+        <button class="btn btn-soft btn-sm nav-arrow" onclick="nextQuest()" aria-label="Вперёд">→</button>
       </div>
     </div>
+    <div class="swipe-hint">Свайп влево / вправо — следующая или предыдущая задача</div>
   </main>
 
   <!-- RIGHT REFERENCE & OUTPUT PANE -->
@@ -958,17 +1126,31 @@
       <button class="btn btn-soft btn-sm" onclick="exportProgress()">Экспорт</button>
       <button class="btn btn-soft btn-sm" onclick="importProgressPrompt()">Импорт</button>
       <button class="btn btn-soft btn-sm" onclick="clearHistory()">Очистить</button>
+      <button class="btn btn-soft btn-sm" onclick="resetProgress()">Сброс XP</button>
     </div>
     <div class="history-list" id="mobileHistoryList"></div>
   </section>
 </div>
 
-<!-- MOBILE BOTTOM NAV -->
+<!-- MOBILE BOTTOM NAV (iOS SF-Symbols style SVG icons) -->
 <nav class="mobile-nav" aria-label="Мобильная навигация">
-  <button class="mnav-btn" data-tab="tasks" onclick="setMobileTab('tasks')"><span class="ico">≡</span><span>Задачи</span></button>
-  <button class="mnav-btn active" data-tab="build" onclick="setMobileTab('build')"><span class="ico">◈</span><span>Запрос</span></button>
-  <button class="mnav-btn" data-tab="data" onclick="setMobileTab('data')"><span class="ico">▦</span><span>Таблицы</span></button>
-  <button class="mnav-btn" data-tab="history" onclick="setMobileTab('history')"><span class="ico">◷</span><span>История</span></button>
+  <button class="mnav-btn" data-tab="tasks" onclick="setMobileTab('tasks')">
+    <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+    <span>Задачи</span>
+  </button>
+  <button class="mnav-btn active" data-tab="build" onclick="setMobileTab('build')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/></svg>
+    <span>Запрос</span>
+  </button>
+  <button class="mnav-btn" data-tab="data" onclick="setMobileTab('data')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>
+    <span>Таблицы</span>
+    <span class="mnav-dot" id="dataNavDot"></span>
+  </button>
+  <button class="mnav-btn" data-tab="history" onclick="setMobileTab('history')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+    <span>История</span>
+  </button>
 </nav>
 
 <!-- HISTORY MODAL (Desktop) -->
@@ -1545,6 +1727,7 @@ document.getElementById('bankZone').addEventListener('drop', (e) => { e.preventD
 
 function setMode(m) {
   state.mode = m; saveState();
+  document.body.dataset.mode = m;
   document.getElementById('modeBlocksBtn').classList.toggle('active', m === 'blocks');
   document.getElementById('modeCodeBtn').classList.toggle('active', m === 'code');
   document.getElementById('blocksArea').style.display = m === 'blocks' ? 'block' : 'none';
@@ -1579,7 +1762,7 @@ function loadQuest() {
   document.getElementById('questTask').innerHTML = q.task;
 
   const td = document.getElementById('theoryDetails');
-  td.open = !!q.openTheory;
+  td.open = window.innerWidth > 780 ? !!q.openTheory : false;
   document.getElementById('theoryTitle').textContent = q.theoryTitle || 'Краткая теория и пример';
   document.getElementById('theoryBody').innerHTML = q.theory;
 
@@ -1636,9 +1819,35 @@ function resetProgress() {
 function setMobileTab(tab) {
   document.body.dataset.mtab = tab;
   document.querySelectorAll('.mnav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'data') {
+    const dot = document.getElementById('dataNavDot');
+    if (dot) dot.classList.remove('show');
+  }
   if (tab === 'history') renderHistory();
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
+
+// NATIVE SWIPE LEFT/RIGHT BETWEEN QUESTS ON MOBILE
+(function initSwipeGestures() {
+  const pane = document.querySelector('.builder-pane');
+  if (!pane) return;
+  let sx = 0, sy = 0, tracking = false;
+  pane.addEventListener('touchstart', (e) => {
+    if (e.target.closest('.token, textarea, pre')) return;
+    const t = e.touches[0];
+    sx = t.clientX; sy = t.clientY; tracking = true;
+  }, { passive: true });
+  pane.addEventListener('touchend', (e) => {
+    if (!tracking) return;
+    tracking = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      if (dx < 0) nextQuest();
+      else prevQuest();
+    }
+  }, { passive: true });
+})();
 
 // ATTEMPT HISTORY & BACKUP
 function addHistoryEntry(q, sql, status, rowsCount) {
@@ -1757,6 +1966,8 @@ function showResultTable(rows, metaText) {
   const rc = document.getElementById('resultContent');
   rc.className = 'table-wrap';
   rc.innerHTML = renderTable(rows);
+  const dot = document.getElementById('dataNavDot');
+  if (dot && document.body.dataset.mtab !== 'data') dot.classList.add('show');
 }
 
 function showResultCompare(actual, expected, activeTab = 'actual') {
