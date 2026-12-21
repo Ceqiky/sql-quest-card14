@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sql-quest-card14-v14';
+const CACHE_NAME = 'sql-quest-card14-v15';
 const ASSETS = ['./', './index.html', './alasql.min.js', './manifest.json'];
 
 self.addEventListener('install', (event) => {
