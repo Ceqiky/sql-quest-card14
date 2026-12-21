@@ -682,6 +682,59 @@
     .cheat-row:last-child { border-bottom: none; }
     .cheat-row strong { display: block; color: var(--text); margin-bottom: 2px; }
 
+    /* LOCAL AI PANEL (Ollama + Qwen2.5-Coder) */
+    .ai-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: var(--t-cap);
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--soft);
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+    .ai-status .dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+    .ai-status.online { background: var(--green-soft); color: var(--green-ink); }
+    .ai-status.online .dot { background: var(--green); }
+    .ai-status.offline { background: var(--err-soft); color: var(--err-ink); }
+    .ai-status.offline .dot { background: #dc2626; }
+
+    .ai-input {
+      width: 100%;
+      min-height: 76px;
+      font-family: var(--sans);
+      font-size: var(--t-body);
+      line-height: 1.45;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: var(--bg);
+      color: var(--text);
+      resize: vertical;
+      margin-bottom: 10px;
+    }
+    .ai-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .ai-out {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+    }
+    .ai-out.show { display: block; }
+    .ai-explain {
+      font-size: var(--t-ui);
+      color: var(--sec);
+      margin-top: 8px;
+      white-space: pre-wrap;
+    }
+
     .btn-soft {
       background: var(--soft);
       color: var(--text);
@@ -880,6 +933,10 @@
 
     <span class="xp-pill" id="xpPill">0 XP</span>
 
+    <button class="icon-btn" id="aiTopBtn" onclick="openAiSheet()" title="Локальный ИИ (Qwen2.5-Coder)" aria-label="Локальный ИИ">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 3l.7 1.8L21.5 5.5l-1.8.7L19 8l-.7-1.8-1.8-.7 1.8-.7L19 3z"/></svg>
+    </button>
+
     <button class="icon-btn" id="tablesTopBtn" onclick="openSheet('tablesSheet')" aria-label="Таблицы">
       <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="10" x2="9" y2="20"/></svg>
     </button>
@@ -995,6 +1052,33 @@
       <button class="btn-soft" style="padding:6px 11px;" onclick="closeSheets()">Закрыть</button>
     </div>
     <div class="sheet-body" id="hintSheetBody"></div>
+  </div>
+</div>
+
+<!-- SHEET 4: LOCAL OFFLINE AI (Ollama + Qwen2.5-Coder) -->
+<div class="sheet-bg" id="aiSheet" onclick="if(event.target===this) closeSheets()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="sheet-title">ИИ · T-SQL</span>
+        <span class="ai-status" id="aiStatus"><span class="dot"></span><span id="aiStatusText">Проверка…</span></span>
+      </div>
+      <button class="btn-soft" style="padding:6px 11px;" onclick="closeSheets()">Закрыть</button>
+    </div>
+    <div class="sheet-body">
+      <textarea class="ai-input" id="aiPrompt" placeholder="Напиши любое задание на русском (например: вывести средний балл по каждой группе по убыванию)…"></textarea>
+      <div class="ai-row">
+        <button class="btn-check" id="aiAskBtn" style="height:40px;" onclick="askLocalAI()">Написать SQL</button>
+        <button class="btn-soft" style="height:40px;" onclick="fillCurrentTaskToAI()">Текущая задача</button>
+      </div>
+      <div class="ai-out" id="aiOut">
+        <div class="hint-label">Готовый T-SQL (MS SQL Server)</div>
+        <pre id="aiSqlPre"></pre>
+        <div class="ai-explain" id="aiExplain"></div>
+        <button class="btn-soft" id="aiInsertBtn" style="margin-top:10px;width:100%;display:none;" onclick="insertAiSql()">Вставить в редактор и проверить</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -1813,6 +1897,119 @@ function closeSheets() {
 function openHintSheet() {
   openSheet('hintSheet');
   switchHintTab('hint');
+}
+
+// =========================================================
+// LOCAL OFFLINE AI (Ollama + Qwen2.5-Coder 3B on localhost:11434)
+// =========================================================
+const OLLAMA_URL = 'http://127.0.0.1:11434';
+const OLLAMA_MODEL = 'qwen2.5-coder:3b';
+const CARD14_SYSTEM_PROMPT = `Ты — преподаватель по базам данных (Microsoft SQL Server / T-SQL).
+База данных «Сессия» (Карточка №14):
+- Студенты (ID_студента, Фамилия, Имя, Группа, Специальность, Форма_обучения) — значения Форма_обучения: N'Грант', N'Платное'; Специальность: N'Информатика', N'Экономика'; Группа: N'ИТ-21', N'ИТ-22', N'ЭК-21', N'ЭК-22'.
+- Предметы (ID_предмета, Название, Преподаватель, Форма_контроля, Кредиты) — значения Форма_контроля: N'Экзамен', N'Зачет'.
+- Оценки (ID_оценки, ID_студента, ID_предмета, Дата, Балл) — связи: Оценки.ID_студента -> Студенты.ID_студента; Оценки.ID_предмета -> Предметы.ID_предмета.
+
+Правила ответа:
+1. Пиши строго корректный T-SQL (MS SQL Server): кириллические строки всегда с префиксом N'...', функции LEN(), LEFT(), UPPER(), ROUND(), TOP, ISNULL().
+2. Сначала выведи готовый SQL-запрос в блоке \`\`\`sql ... \`\`\`.
+3. Ниже дай короткое объяснение на русском (2-3 предложения максимум).`;
+
+let lastAiSql = '';
+
+async function checkOllamaStatus() {
+  const pill = document.getElementById('aiStatus');
+  const txt = document.getElementById('aiStatusText');
+  pill.className = 'ai-status';
+  txt.textContent = 'Проверка…';
+  try {
+    const r = await fetch(OLLAMA_URL + '/api/tags', { signal: AbortSignal.timeout(2500) });
+    if (!r.ok) throw new Error('bad');
+    const data = await r.json();
+    const hasModel = (data.models || []).some(m => (m.name || '').startsWith('qwen2.5-coder'));
+    pill.className = 'ai-status online';
+    txt.textContent = hasModel ? 'Qwen готов (оффлайн)' : 'Ollama онлайн';
+  } catch (e) {
+    pill.className = 'ai-status offline';
+    txt.textContent = 'Запусти Ollama на ПК';
+  }
+}
+
+function openAiSheet() {
+  openSheet('aiSheet');
+  checkOllamaStatus();
+}
+
+function fillCurrentTaskToAI() {
+  const q = QUESTS[state.currentIdx];
+  const { v } = getVariant(q);
+  const plain = v.task.replace(/<[^>]+>/g, '');
+  document.getElementById('aiPrompt').value = plain;
+  document.getElementById('aiPrompt').focus();
+}
+
+async function askLocalAI() {
+  const promptText = document.getElementById('aiPrompt').value.trim();
+  if (!promptText) { document.getElementById('aiPrompt').focus(); return; }
+
+  const btn = document.getElementById('aiAskBtn');
+  const out = document.getElementById('aiOut');
+  const pre = document.getElementById('aiSqlPre');
+  const exp = document.getElementById('aiExplain');
+  const ins = document.getElementById('aiInsertBtn');
+
+  btn.disabled = true;
+  btn.textContent = 'Думаю…';
+  out.classList.add('show');
+  pre.textContent = 'Генерирую T-SQL…';
+  exp.textContent = '';
+  ins.style.display = 'none';
+  lastAiSql = '';
+
+  try {
+    const res = await fetch(OLLAMA_URL + '/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: OLLAMA_MODEL,
+        stream: false,
+        options: { temperature: 0.1 },
+        messages: [
+          { role: 'system', content: CARD14_SYSTEM_PROMPT },
+          { role: 'user', content: promptText }
+        ]
+      })
+    });
+    if (!res.ok) throw new Error('Ollama HTTP ' + res.status);
+    const data = await res.json();
+    const text = (data.message && data.message.content) ? data.message.content.trim() : '';
+
+    const match = text.match(/```(?:sql)?\s*([\s\S]*?)```/i);
+    if (match) {
+      lastAiSql = match[1].trim();
+      pre.textContent = lastAiSql;
+      exp.textContent = text.replace(match[0], '').trim();
+    } else {
+      lastAiSql = text;
+      pre.textContent = text;
+      exp.textContent = '';
+    }
+    if (lastAiSql) ins.style.display = 'block';
+  } catch (err) {
+    pre.textContent = 'Не удалось подключиться к локальной Ollama (127.0.0.1:11434).';
+    exp.textContent = 'Убедись, что Ollama запущена на ПК (и установлена модель qwen2.5-coder:3b). На телефоне локальная нейросеть ПК недоступна.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Написать SQL';
+  }
+}
+
+function insertAiSql() {
+  if (!lastAiSql) return;
+  setMode('code');
+  document.getElementById('sqlEditor').value = lastAiSql;
+  closeSheets();
+  runAndCheck();
 }
 
 function switchHintTab(tab) {
