@@ -406,6 +406,13 @@
       pointer-events: none;
     }
 
+    /* Automatic SQL clause line break inside drop zone */
+    .sql-line-break {
+      flex-basis: 100%;
+      width: 100%;
+      height: 0;
+    }
+
     .bank-zone {
       margin-top: 6px;
       min-height: 48px;
@@ -456,9 +463,11 @@
       color: var(--text-sec);
       background: var(--surface-soft);
       border-radius: 10px;
-      padding: 8px 12px;
+      padding: 9px 12px;
       border: 1px solid var(--hairline);
       word-break: break-word;
+      white-space: pre-wrap;
+      line-height: 1.55;
     }
     .sql-preview strong {
       font-family: var(--sans);
@@ -466,6 +475,8 @@
       color: var(--muted);
       text-transform: uppercase;
       margin-right: 6px;
+      display: block;
+      margin-bottom: 2px;
     }
 
     /* HINT BOX */
@@ -737,6 +748,7 @@
       border-radius: 8px;
       border: 1px solid var(--hairline);
       word-break: break-word;
+      white-space: pre-wrap;
     }
     .hist-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
 
@@ -1370,7 +1382,22 @@ function buildBankForQuest(q) {
   chosenTokens = [];
 }
 
-function getAssembledSQL() { return chosenTokens.map(t => t.text).join(' ').replace(/\s+,/g, ','); }
+const SQL_CLAUSE_RE = /^(SELECT|FROM|INNER JOIN|LEFT JOIN|RIGHT JOIN|JOIN|WHERE|GROUP BY|HAVING|ORDER BY)\b/i;
+
+function isClauseStart(text) {
+  return SQL_CLAUSE_RE.test(text.trim());
+}
+
+function getAssembledSQL() {
+  if (chosenTokens.length === 0) return '';
+  let out = '';
+  chosenTokens.forEach((t, idx) => {
+    const txt = t.text.trim();
+    if (idx > 0 && isClauseStart(txt)) out += '\n' + txt;
+    else out += (idx === 0 ? '' : ' ') + txt;
+  });
+  return out.replace(/\s+,/g, ',');
+}
 function getActiveSQL() { return state.mode === 'blocks' ? getAssembledSQL() : document.getElementById('sqlEditor').value; }
 
 // =========================================================
@@ -1481,8 +1508,18 @@ function renderTokens() {
   const dz = document.getElementById('dropZone');
   const bz = document.getElementById('bankZone');
   dz.innerHTML = ''; bz.innerHTML = '';
-  if (chosenTokens.length === 0) dz.innerHTML = `<span class="drop-placeholder">Перетащи или нажми блоки ниже, чтобы собрать SQL-запрос</span>`;
-  else chosenTokens.forEach(t => dz.appendChild(makeTokenEl(t, 'drop')));
+  if (chosenTokens.length === 0) {
+    dz.innerHTML = `<span class="drop-placeholder">Перетащи или нажми блоки ниже, чтобы собрать SQL-запрос</span>`;
+  } else {
+    chosenTokens.forEach((t, idx) => {
+      if (idx > 0 && isClauseStart(t.text)) {
+        const br = document.createElement('div');
+        br.className = 'sql-line-break';
+        dz.appendChild(br);
+      }
+      dz.appendChild(makeTokenEl(t, 'drop'));
+    });
+  }
   bankTokens.forEach(t => bz.appendChild(makeTokenEl(t, 'bank')));
   const sql = getAssembledSQL();
   document.getElementById('sqlPreview').textContent = sql || '—';
