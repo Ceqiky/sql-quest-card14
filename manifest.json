@@ -1,0 +1,18 @@
+{
+  "name": "SQL Quest — Карточка №14",
+  "short_name": "SQL Quest",
+  "description": "Интерактивный тренажёр T-SQL для подготовки к экзамену (Карточка №14 «Экзаменационная сессия»)",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#147a4f",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23147a4f'/%3E%3Ctext x='96' y='128' font-family='system-ui,sans-serif' font-size='108' font-weight='800' text-anchor='middle' fill='%23ffffff'%3EQ%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#147a4f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SQL Quest" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23147a4f'/%3E%3Ctext x='32' y='44' font-family='system-ui,sans-serif' font-size='36' font-weight='800' text-anchor='middle' fill='%23fff'%3EQ%3C/text%3E%3C/svg%3E" />
+  <title>SQL Quest — Карточка №14 «Экзаменационная сессия»</title>
+  <script src="alasql.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-soft: #f6f8fb;
+      --text: #16202a;
+      --text-sec: #455261;
+      --muted: #606f80;
+      --hairline: #e2e8f0;
+
+      /* Accessible Duolingo-inspired palette (from Stitch audit) */
+      --primary: #147a4f;
+      --primary-lip: #0d5939;
+      --primary-soft: #e6f7ef;
+      --primary-ink: #0f5c3b;
+      --primary-token-lip: #b8e4ce;
+
+      --indigo-soft: #eaf0ff;
+      --indigo-ink: #27408b;
+      --indigo-lip: #c7d5fb;
+
+      --amber-soft: #fff5e1;
+      --amber-ink: #8c4800;
+      --amber-lip: #f3d7a0;
+
+      --err-soft: #fef2f2;
+      --err-ink: #991b1b;
+      --err-border: #fecaca;
+
+      --shadow: 0 2px 12px rgba(22, 32, 42, 0.05);
+      --sans: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      --mono: 'Cascadia Code', 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13.5px;
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button { font-family: inherit; cursor: pointer; }
+    button:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--indigo-ink);
+      outline-offset: 2px;
+    }
+
+    /* TOPBAR */
+    .topbar {
+      height: 54px;
+      flex-shrink: 0;
+      background: var(--surface);
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      border-bottom: 1px solid var(--hairline);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 15.5px;
+      color: var(--primary-ink);
+      white-space: nowrap;
+    }
+
+    .brand-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      box-shadow: 0 2px 0 var(--primary-lip);
+    }
+
+    .progress-wrap {
+      flex: 1;
+      max-width: 440px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 9px;
+      background: #e4eaf2;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: #1f9d66;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+
+    .progress-count {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-sec);
+      white-space: nowrap;
+    }
+
+    .top-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .xp-badge {
+      background: var(--amber-soft);
+      color: var(--amber-ink);
+      font-weight: 800;
+      font-size: 12.5px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    /* 3-COLUMN ZERO-SCROLL COCKPIT */
+    .cockpit {
+      flex: 1;
+      padding: 16px 18px 20px;
+      display: grid;
+      grid-template-columns: 224px 1fr 440px;
+      gap: 16px;
+      min-height: calc(100vh - 54px);
+      align-items: start;
+    }
+
+    @media (min-width: 1180px) {
+      .cockpit {
+        height: calc(100vh - 54px);
+        align-items: stretch;
+      }
+      .sidebar, .builder-pane, .data-pane {
+        max-height: calc(100vh - 90px);
+      }
+    }
+
+    @media (max-width: 1179px) {
+      .cockpit { grid-template-columns: 210px 1fr; }
+      .data-pane { grid-column: 1 / -1; }
+    }
+
+    @media (max-width: 780px) {
+      .cockpit { grid-template-columns: 1fr; padding: 12px; }
+      .sidebar { max-height: 210px; }
+    }
+
+    /* LEFT SIDEBAR */
+    .sidebar {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 12px 10px;
+      box-shadow: var(--shadow);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .mod-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 8px 4px;
+    }
+    .mod-label:first-child { padding-top: 2px; }
+
+    .q-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6.5px 9px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-sec);
+      background: transparent;
+      border: none;
+      text-align: left;
+      transition: background 0.12s ease;
+    }
+    .q-item:hover { background: var(--surface-soft); }
+    .q-item.active { background: var(--indigo-soft); color: var(--indigo-ink); font-weight: 700; }
+
+    .q-circle {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #e6ecf4;
+      color: var(--text-sec);
+      font-size: 10.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .q-item.done .q-circle { background: var(--primary); color: #fff; }
+    .q-item.active .q-circle { background: var(--indigo-ink); color: #fff; }
+
+    /* CENTER BUILDER PANE */
+    .builder-pane {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .lesson-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--indigo-ink);
+      background: var(--indigo-soft);
+      padding: 4px 11px;
+      border-radius: 99px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-soft);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    h1.q-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .q-task {
+      font-size: 14.5px;
+      color: var(--text-sec);
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.87em;
+      background: var(--surface-soft);
+      padding: 1.5px 6px;
+      border-radius: 6px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* SOFT COLLAPSIBLE THEORY */
+    details.theory-details {
+      margin-bottom: 14px;
+      background: #f4f7fe;
+      border-radius: 12px;
+      padding: 9px 13px;
+    }
+    .theory-summary {
+      list-style: none;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--indigo-ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+    .theory-summary::-webkit-details-marker { display: none; }
+    .theory-content {
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: var(--text-sec);
+    }
+    .theory-content pre {
+      margin-top: 6px;
+      background: #e9effd;
+      color: #1c2e6b;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      overflow-x: auto;
+    }
+
+    /* BUILDER */
+    .builder-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sec);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend {
+      display: inline-flex;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .legend-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .legend-dot i {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .drop-zone {
+      min-height: 96px;
+      background: var(--surface-soft);
+      border: 2px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-content: flex-start;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .drop-zone.over {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-ink);
+    }
+    .drop-placeholder {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 6px 4px;
+      pointer-events: none;
+    }
+
+    .bank-zone {
+      margin-top: 6px;
+      min-height: 48px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 4px 0;
+    }
+
+    .token {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: none;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.1s ease, opacity 0.12s ease;
+    }
+    .token:hover { transform: translateY(-1px); }
+    .token:active { cursor: grabbing; transform: translateY(2px); }
+    .token.dragging { opacity: 0.4; }
+
+    .token.kw { background: var(--indigo-soft); color: var(--indigo-ink); box-shadow: 0 3px 0 var(--indigo-lip); }
+    .token.field { background: var(--primary-soft); color: var(--primary-ink); box-shadow: 0 3px 0 var(--primary-token-lip); }
+    .token.val { background: var(--amber-soft); color: var(--amber-ink); box-shadow: 0 3px 0 var(--amber-lip); }
+
+    textarea#sqlEditor {
+      width: 100%;
+      min-height: 140px;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1.5px solid #cbd5e1;
+      background: var(--surface-soft);
+      color: var(--text);
+      resize: vertical;
+    }
+
+    .sql-preview {
+      margin-top: 12px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-sec);
+      background: var(--surface-soft);
+      border-radius: 10px;
+      padding: 8px 12px;
+      border: 1px solid var(--hairline);
+      word-break: break-word;
+    }
+    .sql-preview strong {
+      font-family: var(--sans);
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-right: 6px;
+    }
+
+    /* HINT BOX */
+    .hint-box {
+      margin-top: 12px;
+      background: #f4f7fe;
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 12.5px;
+      display: none;
+    }
+    .hint-box.show { display: block; }
+    .hint-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: var(--indigo-ink);
+      margin-bottom: 4px;
+      font-size: 11.5px;
+    }
+    .hint-box pre {
+      background: #e9effd;
+      color: #1c2e6b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      overflow-x: auto;
+      margin-top: 5px;
+    }
+
+    /* INLINE FEEDBACK */
+    .feedback-banner {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 13px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 700;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .feedback-banner.show { display: flex; }
+    .feedback-banner.ok { background: var(--primary-soft); color: var(--primary-ink); }
+    .feedback-banner.err { background: var(--err-soft); color: var(--err-ink); }
+    .feedback-banner.info { background: var(--indigo-soft); color: var(--indigo-ink); }
+
+    /* ACTIONS */
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--hairline);
+      flex-wrap: wrap;
+    }
+    .actions-left, .actions-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .btn {
+      font-size: 13px;
+      font-weight: 800;
+      border: none;
+      border-radius: 11px;
+      padding: 9px 16px;
+      transition: transform 0.08s ease, filter 0.12s ease;
+    }
+    .btn:active { transform: translateY(2px); }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 3px 0 var(--primary-lip);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn-primary:active { box-shadow: 0 1px 0 var(--primary-lip); }
+
+    .btn-soft {
+      background: var(--surface-soft);
+      color: var(--text-sec);
+      font-weight: 700;
+      padding: 8px 12px;
+    }
+    .btn-soft:hover { background: #e8edf4; color: var(--text); }
+
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+
+    /* RIGHT PANE: TABLES + RESULT */
+    .data-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+    }
+
+    .data-card {
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 15px 17px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 220px;
+    }
+
+    .result-card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 14px 17px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 190px;
+      max-height: 310px;
+    }
+
+    .pane-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .tab-btn {
+      border: none;
+      background: var(--surface-soft);
+      color: var(--text-sec);
+      padding: 5px 11px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .tab-btn.active { background: var(--indigo-soft); color: var(--indigo-ink); }
+
+    .table-wrap {
+      overflow: auto;
+      border-radius: 11px;
+      border: 1px solid var(--hairline);
+      flex: 1;
+    }
+
+    table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+    th {
+      text-align: left;
+      padding: 7px 8px;
+      font-weight: 700;
+      color: var(--text-sec);
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--hairline);
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+    }
+    td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .null-val { color: var(--muted); font-style: italic; }
+
+    .rel-note {
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .result-empty {
+      flex: 1;
+      border: 1.5px dashed var(--hairline);
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      color: var(--muted);
+      font-size: 12.5px;
+      background: var(--surface-soft);
+    }
+
+    .res-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+
+    /* MODAL */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 32, 42, 0.42);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      background: var(--surface);
+      border-radius: 20px;
+      max-width: 660px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+      padding: 24px;
+      font-size: 13.5px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+    }
+    .modal pre {
+      background: #e9effd;
+      color: #1c2e6b;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      overflow-x: auto;
+      margin: 6px 0 12px;
+    }
+
+    .touch-ghost {
+      position: fixed;
+      z-index: 999;
+      pointer-events: none;
+      opacity: 0.94;
+      transform: scale(1.05);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.18) !important;
+    }
+
+    /* HISTORY LIST */
+    .history-list { display: flex; flex-direction: column; gap: 8px; }
+    .hist-item {
+      background: var(--surface-soft);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .hist-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .hist-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 99px;
+    }
+    .hist-badge.ok { background: var(--primary-soft); color: var(--primary-ink); }
+    .hist-badge.err { background: var(--err-soft); color: var(--err-ink); }
+    .hist-badge.run { background: var(--indigo-soft); color: var(--indigo-ink); }
+    .hist-sql {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--text);
+      background: var(--surface);
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      word-break: break-word;
+    }
+    .hist-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+
+    /* MOBILE BOTTOM NAV (hidden on desktop) */
+    .mobile-nav { display: none; }
+    .mobile-history-pane { display: none; }
+
+    @media (max-width: 780px) {
+      body { min-height: 100dvh; }
+      .topbar { padding: 0 12px; gap: 10px; height: 52px; }
+      .brand { font-size: 14.5px; gap: 6px; }
+      .brand-dot { width: 25px; height: 25px; font-size: 12.5px; }
+      .progress-wrap { max-width: none; gap: 6px; }
+      .progress-count { display: none; }
+      .top-stats { gap: 6px; }
+      .xp-badge { font-size: 11.5px; padding: 4px 9px; }
+      #historyTopBtn { display: none; }
+
+      .cockpit {
+        display: block;
+        padding: 12px 12px calc(82px + env(safe-area-inset-bottom));
+        min-height: calc(100dvh - 52px);
+      }
+
+      /* Mobile single-pane tab visibility */
+      .sidebar, .builder-pane, .data-pane, .mobile-history-pane {
+        display: none;
+        max-height: none !important;
+        overflow: visible;
+      }
+      body[data-mtab="tasks"] .sidebar { display: flex; }
+      body[data-mtab="build"] .builder-pane { display: flex; padding: 16px 15px; }
+      body[data-mtab="data"] .data-pane { display: flex; }
+      body[data-mtab="history"] .mobile-history-pane {
+        display: block;
+        background: var(--surface);
+        border-radius: 18px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+      }
+
+      .token { padding: 10px 13px; font-size: 13px; min-height: 40px; }
+      .drop-zone { min-height: 108px; padding: 10px; }
+      textarea#sqlEditor { font-size: 16px; min-height: 150px; }
+      .btn { padding: 10px 15px; min-height: 42px; }
+      .btn-sm { min-height: 36px; padding: 6px 11px; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .actions-left, .actions-right { justify-content: space-between; }
+      .actions-left .btn-primary { flex: 1; }
+      .data-card { min-height: 280px; }
+      .result-card { max-height: none; }
+
+      .mobile-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 60;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        background: var(--surface);
+        border-top: 1px solid var(--hairline);
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+        box-shadow: 0 -2px 12px rgba(22, 32, 42, 0.06);
+      }
+      .mnav-btn {
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+        padding: 6px 4px;
+        border-radius: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+      }
+      .mnav-btn span.ico { font-size: 15px; line-height: 1; }
+      .mnav-btn.active {
+        color: var(--indigo-ink);
+        background: var(--indigo-soft);
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-dot">Q</span>
+    SQL Quest
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="progress-count" id="progressCount">0 / 18</span>
+  </div>
+
+  <div class="top-stats">
+    <span class="xp-badge" id="xpBadge">0 XP</span>
+    <button class="btn btn-soft btn-sm" id="historyTopBtn" onclick="openHistoryModal()">История</button>
+    <button class="btn btn-soft btn-sm" onclick="openCheatSheet()">Шпаргалка</button>
+    <button class="btn btn-soft btn-sm" onclick="resetProgress()" title="Сбросить прогресс">↺</button>
+  </div>
+</header>
+
+<div class="cockpit">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar" id="questList" aria-label="Навигация по заданиям"></aside>
+
+  <!-- CENTER BUILDER -->
+  <main class="builder-pane">
+    <div class="stage-head">
+      <span class="lesson-pill" id="lessonPill">Урок 1</span>
+      <div class="mode-switch">
+        <button class="mode-btn active" id="modeBlocksBtn" onclick="setMode('blocks')">Собрать из блоков</button>
+        <button class="mode-btn" id="modeCodeBtn" onclick="setMode('code')">Писать код</button>
+      </div>
+    </div>
+
+    <h1 class="q-title" id="questTitle"></h1>
+    <p class="q-task" id="questTask"></p>
+
+    <details class="theory-details" id="theoryDetails">
+      <summary class="theory-summary">
+        <span id="theoryTitle">Краткая теория и пример</span>
+        <span style="font-size:11px;color:var(--muted);">Открыть / свернуть</span>
+      </summary>
+      <div class="theory-content" id="theoryBody"></div>
+    </details>
+
+    <div id="blocksArea">
+      <div class="builder-label">
+        <span>Твой запрос (перетащи или нажми на блок)</span>
+        <span class="legend">
+          <span class="legend-dot"><i style="background:#c7d5fb;"></i>команды</span>
+          <span class="legend-dot"><i style="background:#b8e4ce;"></i>поля</span>
+          <span class="legend-dot"><i style="background:#f3d7a0;"></i>значения</span>
+        </span>
+      </div>
+      <div class="drop-zone" id="dropZone"></div>
+
+      <div class="builder-label" style="margin-top:12px;">
+        <span>Банк блоков (есть лишние — выбирай внимательно)</span>
+      </div>
+      <div class="bank-zone" id="bankZone"></div>
+    </div>
+
+    <div id="codeArea" style="display:none;">
+      <textarea id="sqlEditor" spellcheck="false" placeholder="SELECT ...&#10;FROM ...&#10;WHERE ..."></textarea>
+    </div>
+
+    <div class="sql-preview"><strong>Live SQL:</strong><span id="sqlPreview">—</span></div>
+
+    <div class="hint-box" id="hintBox"></div>
+    <div class="feedback-banner" id="feedbackBanner"></div>
+
+    <div class="actions">
+      <div class="actions-left">
+        <button class="btn btn-primary" onclick="runAndCheck()">Проверить</button>
+        <button class="btn btn-soft" onclick="runOnly()">Запустить</button>
+        <button class="btn btn-soft btn-sm" id="resetBlocksBtn" onclick="clearBlocks()">Сбросить блоки</button>
+      </div>
+      <div class="actions-right">
+        <button class="btn btn-soft btn-sm" id="hintBtn" onclick="cycleHint()">Подсказка</button>
+        <button class="btn btn-soft btn-sm" onclick="prevQuest()" aria-label="Назад">←</button>
+        <button class="btn btn-soft btn-sm" onclick="nextQuest()" aria-label="Вперёд">→</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- RIGHT REFERENCE & OUTPUT PANE -->
+  <aside class="data-pane">
+    <section class="data-card">
+      <div class="pane-title">
+        <span>Справочник таблиц</span>
+        <span>Карточка №14</span>
+      </div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="showDataTab('Студенты', this)">Студенты (9)</button>
+        <button class="tab-btn" onclick="showDataTab('Предметы', this)">Предметы (6)</button>
+        <button class="tab-btn" onclick="showDataTab('Оценки', this)">Оценки (15)</button>
+      </div>
+      <div class="table-wrap" id="dataPreview"></div>
+      <div class="rel-note">Связи: <code>Оценки.ID_студента → Студенты</code> · <code>Оценки.ID_предмета → Предметы</code></div>
+    </section>
+
+    <section class="result-card">
+      <div class="pane-title">
+        <span>Результат запроса</span>
+        <span id="resultMeta"></span>
+      </div>
+      <div id="resultContent" class="result-empty">
+        Нажми «Запустить» или «Проверить», чтобы увидеть строки твоего SQL-запроса.
+      </div>
+    </section>
+  </aside>
+
+  <!-- MOBILE HISTORY PANE -->
+  <section class="mobile-history-pane" id="mobileHistoryPane">
+    <div class="pane-title">
+      <span>История попыток</span>
+      <span id="mobileHistCount">0</span>
+    </div>
+    <div class="hist-actions">
+      <button class="btn btn-soft btn-sm" onclick="exportProgress()">Экспорт</button>
+      <button class="btn btn-soft btn-sm" onclick="importProgressPrompt()">Импорт</button>
+      <button class="btn btn-soft btn-sm" onclick="clearHistory()">Очистить</button>
+    </div>
+    <div class="history-list" id="mobileHistoryList"></div>
+  </section>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mobile-nav" aria-label="Мобильная навигация">
+  <button class="mnav-btn" data-tab="tasks" onclick="setMobileTab('tasks')"><span class="ico">≡</span><span>Задачи</span></button>
+  <button class="mnav-btn active" data-tab="build" onclick="setMobileTab('build')"><span class="ico">◈</span><span>Запрос</span></button>
+  <button class="mnav-btn" data-tab="data" onclick="setMobileTab('data')"><span class="ico">▦</span><span>Таблицы</span></button>
+  <button class="mnav-btn" data-tab="history" onclick="setMobileTab('history')"><span class="ico">◷</span><span>История</span></button>
+</nav>
+
+<!-- HISTORY MODAL (Desktop) -->
+<div class="modal-bg" id="historyModal" onclick="if(event.target===this) closeHistoryModal()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="font-size:18px;font-weight:800;">История попыток</h2>
+      <button class="btn btn-soft btn-sm" onclick="closeHistoryModal()">Закрыть</button>
+    </div>
+    <div class="hist-actions">
+      <button class="btn btn-soft btn-sm" onclick="exportProgress()">Экспорт прогресса (JSON)</button>
+      <button class="btn btn-soft btn-sm" onclick="importProgressPrompt()">Импорт прогресса</button>
+      <button class="btn btn-soft btn-sm" onclick="clearHistory()">Очистить историю</button>
+    </div>
+    <div class="history-list" id="desktopHistoryList"></div>
+  </div>
+</div>
+
+<!-- CHEAT SHEET MODAL -->
+<div class="modal-bg" id="cheatModal" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="font-size:18px;font-weight:800;">Шпаргалка T-SQL (Карточка №14)</h2>
+      <button class="btn btn-soft btn-sm" onclick="closeModal()">Закрыть</button>
+    </div>
+    <p><strong>Порядок команд:</strong></p>
+    <pre>SELECT столбцы или агрегаты
+FROM таблица1
+JOIN таблица2 ON связь
+LEFT JOIN таблица3 ON связь
+WHERE фильтр_строк
+GROUP BY столбцы_группировки
+HAVING фильтр_групп
+ORDER BY сортировка ASC|DESC;</pre>
+    <p><strong>Русский текст:</strong> всегда с префиксом <code>N</code> — например <code>N'Грант'</code>, <code>N'ИТ%'</code>.</p>
+    <p><strong>LIKE:</strong> <code>%</code> — любые символы, <code>_</code> — один символ.</p>
+    <p><strong>Строки:</strong> <code>LEN(x)</code>, <code>UPPER(x)</code>, <code>LOWER(x)</code>, <code>LEFT(x, n)</code>, <code>SUBSTRING(x, start, len)</code>.</p>
+    <p><strong>Агрегаты:</strong> <code>COUNT(*)</code>, <code>AVG(x)</code>, <code>SUM(x)</code>, <code>MIN(x)</code>, <code>MAX(x)</code>, <code>ROUND(x, n)</code>. Условие по агрегату пишется только в <code>HAVING</code>.</p>
+    <p><strong>JOIN трёх таблиц:</strong></p>
+    <pre>FROM Оценки o
+JOIN Студенты s ON o.ID_студента = s.ID_студента
+JOIN Предметы p ON o.ID_предмета = p.ID_предмета</pre>
+    <p><strong>Записи без пары (LEFT JOIN + IS NULL):</strong></p>
+    <pre>FROM Предметы p
+LEFT JOIN Оценки o ON p.ID_предмета = o.ID_предмета
+WHERE o.ID_оценки IS NULL</pre>
+    <p><strong>Подзапрос:</strong> <code>WHERE o.Балл &gt; (SELECT AVG(Балл) FROM Оценки)</code></p>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// 1. DATABASE — CARD №14 «Экзаменационная сессия»
+// =========================================================
+const DB_DATA = {
+  Студенты: [
+    { ID_студента: 1, Фамилия: 'Аманова', Имя: 'Жания', Группа: 'ИТ-21', Специальность: 'Информатика', Форма_обучения: 'Грант' },
+    { ID_студента: 2, Фамилия: 'Бекетов', Имя: 'Олжас', Группа: 'ИТ-21', Специальность: 'Информатика', Форма_обучения: 'Платное' },
+    { ID_студента: 3, Фамилия: 'Волков', Имя: 'Даниил', Группа: 'ИТ-21', Специальность: 'Информатика', Форма_обучения: 'Грант' },
+    { ID_студента: 4, Фамилия: 'Гизатуллина', Имя: 'Регина', Группа: 'ЭК-21', Специальность: 'Экономика', Форма_обучения: 'Платное' },
+    { ID_студента: 5, Фамилия: 'Досжанов', Имя: 'Мирас', Группа: 'ЭК-21', Специальность: 'Экономика', Форма_обучения: 'Грант' },
+    { ID_студента: 6, Фамилия: 'Ефремова', Имя: 'Полина', Группа: 'ЭК-21', Специальность: 'Экономика', Форма_обучения: 'Грант' },
+    { ID_студента: 7, Фамилия: 'Жангалиев', Имя: 'Алихан', Группа: 'ИТ-22', Специальность: 'Информатика', Форма_обучения: 'Платное' },
+    { ID_студента: 8, Фамилия: 'Кравченко', Имя: 'Яна', Группа: 'ИТ-22', Специальность: 'Информатика', Форма_обучения: 'Грант' },
+    { ID_студента: 9, Фамилия: 'Нурмагамбетова', Имя: 'Асель', Группа: 'ЭК-22', Специальность: 'Экономика', Форма_обучения: 'Платное' }
+  ],
+  Предметы: [
+    { ID_предмета: 1, Название: 'Алгоритмы и структуры данных', Преподаватель: 'Ахметов Б.К.', Форма_контроля: 'Экзамен', Кредиты: 5 },
+    { ID_предмета: 2, Название: 'Базы данных', Преподаватель: 'Сериков А.Б.', Форма_контроля: 'Экзамен', Кредиты: 5 },
+    { ID_предмета: 3, Название: 'Микроэкономика', Преподаватель: 'Иванова Л.П.', Форма_контроля: 'Экзамен', Кредиты: 4 },
+    { ID_предмета: 4, Название: 'Физическая культура', Преподаватель: 'Тулегенов Е.С.', Форма_контроля: 'Зачет', Кредиты: 2 },
+    { ID_предмета: 5, Название: 'Казахский язык', Преподаватель: 'Жумабаева Г.Т.', Форма_контроля: 'Экзамен', Кредиты: 3 },
+    { ID_предмета: 6, Название: 'Статистика', Преподаватель: 'Иванова Л.П.', Форма_контроля: 'Зачет', Кредиты: 3 }
+  ],
+  Оценки: [
+    { ID_оценки: 1, ID_студента: 1, ID_предмета: 1, Дата: '2026-01-12', Балл: 92 },
+    { ID_оценки: 2, ID_студента: 1, ID_предмета: 2, Дата: '2026-01-16', Балл: 88 },
+    { ID_оценки: 3, ID_студента: 2, ID_предмета: 1, Дата: '2026-01-12', Балл: 64 },
+    { ID_оценки: 4, ID_студента: 2, ID_предмета: 2, Дата: '2026-01-16', Балл: 45 },
+    { ID_оценки: 5, ID_студента: 3, ID_предмета: 1, Дата: '2026-01-12', Балл: 81 },
+    { ID_оценки: 6, ID_студента: 3, ID_предмета: 5, Дата: '2026-01-20', Балл: 85 },
+    { ID_оценки: 7, ID_студента: 4, ID_предмета: 3, Дата: '2026-01-13', Балл: 71 },
+    { ID_оценки: 8, ID_студента: 4, ID_предмета: 5, Дата: '2026-01-20', Балл: 90 },
+    { ID_оценки: 9, ID_студента: 5, ID_предмета: 3, Дата: '2026-01-13', Балл: 95 },
+    { ID_оценки: 10, ID_студента: 5, ID_предмета: 4, Дата: '2026-01-09', Балл: 100 },
+    { ID_оценки: 11, ID_студента: 6, ID_предмета: 3, Дата: '2026-01-13', Балл: 58 },
+    { ID_оценки: 12, ID_студента: 7, ID_предмета: 2, Дата: '2026-01-16', Балл: 82 },
+    { ID_оценки: 13, ID_студента: 8, ID_предмета: 2, Дата: '2026-01-16', Балл: 97 },
+    { ID_оценки: 14, ID_студента: 8, ID_предмета: 4, Дата: '2026-01-09', Балл: 100 },
+    { ID_оценки: 15, ID_студента: 9, ID_предмета: 3, Дата: '2026-01-13', Балл: 48 }
+  ]
+};
+
+function initDB() {
+  alasql('DROP TABLE IF EXISTS [Оценки]');
+  alasql('DROP TABLE IF EXISTS [Предметы]');
+  alasql('DROP TABLE IF EXISTS [Студенты]');
+
+  alasql('CREATE TABLE [Студенты] ([ID_студента] INT, [Фамилия] STRING, [Имя] STRING, [Группа] STRING, [Специальность] STRING, [Форма_обучения] STRING)');
+  alasql('CREATE TABLE [Предметы] ([ID_предмета] INT, [Название] STRING, [Преподаватель] STRING, [Форма_контроля] STRING, [Кредиты] INT)');
+  alasql('CREATE TABLE [Оценки] ([ID_оценки] INT, [ID_студента] INT, [ID_предмета] INT, [Дата] STRING, [Балл] INT)');
+
+  alasql.tables['Студенты'].data = DB_DATA.Студенты.map(r => ({ ...r }));
+  alasql.tables['Предметы'].data = DB_DATA.Предметы.map(r => ({ ...r }));
+  alasql.tables['Оценки'].data = DB_DATA.Оценки.map(r => ({ ...r }));
+
+  const fns = {
+    isnull: (a, b) => (a === null || a === undefined) ? b : a,
+    ceiling: (x) => Math.ceil(x),
+    floor: (x) => Math.floor(x),
+    left: (s, n) => s == null ? null : String(s).slice(0, n),
+    right: (s, n) => s == null ? null : String(s).slice(-n),
+    len: (s) => s == null ? null : String(s).length,
+    substring: (s, start, len) => s == null ? null : String(s).substr(Math.max(0, start - 1), len),
+    round: (val, dec) => { if (val == null) return null; const p = Math.pow(10, dec || 0); return Math.round(val * p) / p; },
+    upper: (s) => s == null ? null : String(s).toUpperCase(),
+    lower: (s) => s == null ? null : String(s).toLowerCase()
+  };
+  Object.entries(fns).forEach(([k, fn]) => { alasql.fn[k] = fn; alasql.fn[k.toUpperCase()] = fn; });
+}
+
+function preprocessTSQL(raw) {
+  let out = '', i = 0, n = raw.length;
+  while (i < n) {
+    const ch = raw[i];
+    if (ch === '-' && raw[i + 1] === '-') { while (i < n && raw[i] !== '\n') i++; continue; }
+    if (ch === '/' && raw[i + 1] === '*') { i += 2; while (i < n && !(raw[i] === '*' && raw[i + 1] === '/')) i++; i += 2; continue; }
+    if (ch === '[') { const s = i++; while (i < n && raw[i] !== ']') i++; i++; out += raw.slice(s, i); continue; }
+    if ((ch === 'N' || ch === 'n') && raw[i + 1] === "'" && (i === 0 || !/[A-Za-zА-Яа-яЁё0-9_]/.test(raw[i - 1]))) {
+      i += 2; out += "'";
+      while (i < n) {
+        if (raw[i] === "'" && raw[i + 1] === "'") { out += "''"; i += 2; }
+        else if (raw[i] === "'") { out += "'"; i++; break; }
+        else out += raw[i++];
+      }
+      continue;
+    }
+    if (ch === "'") {
+      i++; out += "'";
+      while (i < n) {
+        if (raw[i] === "'" && raw[i + 1] === "'") { out += "''"; i += 2; }
+        else if (raw[i] === "'") { out += "'"; i++; break; }
+        else out += raw[i++];
+      }
+      continue;
+    }
+    if (/[A-Za-zА-Яа-яЁё_]/.test(ch)) {
+      const s = i;
+      while (i < n && /[A-Za-zА-Яа-яЁё0-9_]/.test(raw[i])) i++;
+      const w = raw.slice(s, i);
+      out += /[А-Яа-яЁё]/.test(w) ? '[' + w + ']' : w;
+      continue;
+    }
+    out += ch; i++;
+  }
+  return out.trim().replace(/;+\s*$/, '');
+}
+
+// =========================================================
+// 2. QUESTS (18 tasks)
+// =========================================================
+const QUESTS = [
+  {
+    id: 1, module: '1. WHERE и ORDER BY', xp: 20, orderMatters: false, openTheory: true,
+    title: 'Студенты на гранте',
+    theoryTitle: "Теория: префикс N'...' для кириллицы",
+    theory: `Русский текст в MS SQL Server пишется с буквой <code>N</code>: <code>N'Грант'</code>.<pre>SELECT Фамилия, Имя FROM Студенты WHERE Группа = N'ИТ-21';</pre>`,
+    task: `Выведи <code>Фамилия</code>, <code>Имя</code> и <code>Специальность</code> всех студентов с <code>Форма_обучения = N'Грант'</code>.`,
+    solution: `SELECT Фамилия, Имя, Специальность FROM Студенты WHERE Форма_обучения = N'Грант'`,
+    tokens: ['SELECT', 'Фамилия, Имя, Специальность', 'FROM', 'Студенты', 'WHERE', 'Форма_обучения =', "N'Грант'"],
+    distractors: ['Группа =', "N'Платное'", 'ORDER BY'],
+    hint1: `Выбери столбцы, таблицу Студенты и условие WHERE Форма_обучения = N'Грант'.`,
+    hint2: `SELECT ___ FROM Студенты WHERE Форма_обучения = ___;`
+  },
+  {
+    id: 2, module: '1. WHERE и ORDER BY', xp: 25, orderMatters: true,
+    title: 'Высокие баллы по убыванию',
+    theoryTitle: 'Теория: ORDER BY ASC / DESC',
+    theory: `<code>ORDER BY</code> пишется в самом конце. <code>ASC</code> — по возрастанию, <code>DESC</code> — по убыванию.`,
+    task: `Из <code>Оценки</code> выведи <code>ID_студента</code>, <code>ID_предмета</code>, <code>Балл</code>, где <code>Балл &gt;= 85</code>. Отсортируй по убыванию балла.`,
+    solution: `SELECT ID_студента, ID_предмета, Балл FROM Оценки WHERE Балл >= 85 ORDER BY Балл DESC`,
+    tokens: ['SELECT', 'ID_студента, ID_предмета, Балл', 'FROM', 'Оценки', 'WHERE', 'Балл >= 85', 'ORDER BY', 'Балл', 'DESC'],
+    distractors: ['ASC', 'GROUP BY', 'Балл > 85'],
+    hint1: 'Поставь ORDER BY Балл DESC в самом конце запроса.',
+    hint2: `SELECT ___ FROM Оценки WHERE Балл >= 85 ORDER BY Балл ___;`
+  },
+  {
+    id: 3, module: '1. WHERE и ORDER BY', xp: 30, orderMatters: true,
+    title: 'Двойной фильтр (AND)',
+    theoryTitle: 'Теория: AND и OR',
+    theory: `<code>AND</code> — оба условия истинны. <code>OR</code> — хотя бы одно.`,
+    task: `Из <code>Студенты</code> выведи <code>Фамилия</code>, <code>Имя</code>, <code>Группа</code> специальности <code>N'Информатика'</code> на форме <code>N'Платное'</code>. Отсортируй по <code>Фамилия ASC</code>.`,
+    solution: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE Специальность = N'Информатика' AND Форма_обучения = N'Платное' ORDER BY Фамилия ASC`,
+    tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM', 'Студенты', 'WHERE', "Специальность = N'Информатика'", 'AND', "Форма_обучения = N'Платное'", 'ORDER BY', 'Фамилия ASC'],
+    distractors: ['OR', 'DESC', "N'Экономика'"],
+    hint1: 'Два условия соединяются словом AND.',
+    hint2: `SELECT ___ FROM Студенты WHERE ___ AND ___ ORDER BY Фамилия ASC;`
+  },
+  {
+    id: 4, module: '2. Строки и LIKE', xp: 30, orderMatters: false, openTheory: true,
+    title: 'Поиск по шаблону LIKE',
+    theoryTitle: 'Теория: шаблоны % и _',
+    theory: `<code>%</code> — любые символы, <code>_</code> — один символ.<pre>WHERE Фамилия LIKE N'%ова'</pre>`,
+    task: `Выведи <code>Фамилия</code> и <code>Имя</code> студентов, у которых <code>Группа</code> начинается на <code>ИТ</code>.`,
+    solution: `SELECT Фамилия, Имя FROM Студенты WHERE Группа LIKE N'ИТ%'`,
+    tokens: ['SELECT', 'Фамилия, Имя', 'FROM', 'Студенты', 'WHERE', 'Группа', 'LIKE', "N'ИТ%'"],
+    distractors: ['=', "N'%ИТ'", "N'ЭК%'"],
+    hint1: `Вместо = нужен оператор LIKE и шаблон N'ИТ%'.`,
+    hint2: `SELECT Фамилия, Имя FROM Студенты WHERE Группа LIKE ___;`
+  },
+  {
+    id: 5, module: '2. Строки и LIKE', xp: 35, orderMatters: true,
+    title: 'LEN и LEFT',
+    theoryTitle: 'Теория: строковые функции T-SQL',
+    theory: `<code>LEN(s)</code> — длина строки, <code>LEFT(s, n)</code> — первые n символов, <code>UPPER(s)</code> — верхний регистр.`,
+    task: `Из <code>Студенты</code> выведи <code>Фамилия</code>, <code>LEN(Фамилия) AS Длина</code> и <code>LEFT(Фамилия, 3) AS Префикс</code>. Отсортируй по <code>Длина DESC</code>.`,
+    solution: `SELECT Фамилия, LEN(Фамилия) AS Длина, LEFT(Фамилия, 3) AS Префикс FROM Студенты ORDER BY Длина DESC`,
+    tokens: ['SELECT', 'Фамилия,', 'LEN(Фамилия) AS Длина,', 'LEFT(Фамилия, 3) AS Префикс', 'FROM', 'Студенты', 'ORDER BY', 'Длина', 'DESC'],
+    distractors: ['RIGHT(Фамилия, 3) AS Префикс', 'ASC', 'WHERE'],
+    hint1: 'Сначала столбцы с LEN и LEFT, потом FROM Студенты и ORDER BY Длина DESC.',
+    hint2: `SELECT Фамилия, LEN(Фамилия) AS Длина, LEFT(Фамилия, 3) AS Префикс FROM Студенты ORDER BY ___;`
+  },
+  {
+    id: 6, module: '3. Агрегаты и числа', xp: 30, orderMatters: false, openTheory: true,
+    title: 'Статистика баллов',
+    theoryTitle: 'Теория: агрегатные функции',
+    theory: `Агрегаты: <code>COUNT(*)</code>, <code>AVG(x)</code>, <code>MIN(x)</code>, <code>MAX(x)</code>, <code>SUM(x)</code>.`,
+    task: `По <code>Оценки</code> выведи <code>COUNT(*) AS Всего</code>, <code>MIN(Балл) AS Мин</code> и <code>MAX(Балл) AS Макс</code>.`,
+    solution: `SELECT COUNT(*) AS Всего, MIN(Балл) AS Мин, MAX(Балл) AS Макс FROM Оценки`,
+    tokens: ['SELECT', 'COUNT(*) AS Всего,', 'MIN(Балл) AS Мин,', 'MAX(Балл) AS Макс', 'FROM', 'Оценки'],
+    distractors: ['SUM(Балл) AS Сумма,', 'GROUP BY', 'WHERE'],
+    hint1: 'Здесь не нужны ни WHERE, ни GROUP BY.',
+    hint2: `SELECT COUNT(*) AS Всего, MIN(Балл) AS Мин, MAX(Балл) AS Макс FROM ___;`
+  },
+  {
+    id: 7, module: '3. Агрегаты и числа', xp: 35, orderMatters: false,
+    title: 'Округление ROUND',
+    theoryTitle: 'Теория: числовая функция ROUND',
+    theory: `<code>ROUND(число, знаков)</code> округляет дробное число.`,
+    task: `По <code>Оценки</code> выведи <code>ROUND(AVG(Балл), 1) AS Средний_балл</code> для <code>ID_предмета = 3</code>.`,
+    solution: `SELECT ROUND(AVG(Балл), 1) AS Средний_балл FROM Оценки WHERE ID_предмета = 3`,
+    tokens: ['SELECT', 'ROUND(AVG(Балл), 1) AS Средний_балл', 'FROM', 'Оценки', 'WHERE', 'ID_предмета = 3'],
+    distractors: ['HAVING', 'ID_студента = 3', 'SUM(Балл)'],
+    hint1: 'Обычный фильтр по ID_предмета пишется через WHERE.',
+    hint2: `SELECT ROUND(AVG(Балл), 1) AS Средний_балл FROM Оценки WHERE ___;`
+  },
+  {
+    id: 8, module: '4. GROUP BY и HAVING', xp: 40, orderMatters: true, openTheory: true,
+    title: 'Студенты по группам',
+    theoryTitle: 'Теория: группировка GROUP BY',
+    theory: `Всё, что в <code>SELECT</code> без агрегата, указывается в <code>GROUP BY</code>.`,
+    task: `Посчитай студентов в каждой <code>Группа</code>. Выведи <code>Группа</code> и <code>COUNT(*) AS Количество</code>. Отсортируй по <code>Группа ASC</code>.`,
+    solution: `SELECT Группа, COUNT(*) AS Количество FROM Студенты GROUP BY Группа ORDER BY Группа ASC`,
+    tokens: ['SELECT', 'Группа,', 'COUNT(*) AS Количество', 'FROM', 'Студенты', 'GROUP BY', 'Группа', 'ORDER BY', 'Группа ASC'],
+    distractors: ['HAVING', 'DESC', 'WHERE'],
+    hint1: 'Не забудь GROUP BY Группа перед ORDER BY.',
+    hint2: `SELECT Группа, COUNT(*) AS Количество FROM Студенты GROUP BY ___ ORDER BY Группа ASC;`
+  },
+  {
+    id: 9, module: '4. GROUP BY и HAVING', xp: 45, orderMatters: true,
+    title: 'Фильтр групп HAVING',
+    theoryTitle: 'Теория: отличие HAVING от WHERE',
+    theory: `В <code>WHERE</code> агрегаты запрещены — фильтр по <code>AVG</code>/<code>COUNT</code> пишется в <code>HAVING</code>.`,
+    task: `По <code>Оценки</code> выведи <code>ID_студента</code> и <code>AVG(Балл) AS Средний</code>, где средний балл <code>&gt;= 85</code>. Отсортируй по <code>Средний DESC</code>.`,
+    solution: `SELECT ID_студента, AVG(Балл) AS Средний FROM Оценки GROUP BY ID_студента HAVING AVG(Балл) >= 85 ORDER BY Средний DESC`,
+    tokens: ['SELECT', 'ID_студента,', 'AVG(Балл) AS Средний', 'FROM', 'Оценки', 'GROUP BY', 'ID_студента', 'HAVING', 'AVG(Балл) >= 85', 'ORDER BY', 'Средний DESC'],
+    distractors: ['WHERE', 'ASC', 'COUNT(*) >= 85'],
+    hint1: 'После GROUP BY ID_студента ставим HAVING AVG(Балл) >= 85.',
+    hint2: `SELECT ID_студента, AVG(Балл) AS Средний FROM Оценки GROUP BY ID_студента HAVING ___ ORDER BY Средний DESC;`
+  },
+  {
+    id: 10, module: '5. JOIN трёх таблиц', xp: 50, orderMatters: false, openTheory: true,
+    title: 'Студенты + Оценки + Предметы',
+    theoryTitle: 'Теория: соединение трёх таблиц',
+    theory: `<pre>FROM Оценки o\nJOIN Студенты s ON o.ID_студента = s.ID_студента\nJOIN Предметы p ON o.ID_предмета = p.ID_предмета</pre>`,
+    task: `Выведи <code>s.Фамилия</code>, <code>p.Название</code> и <code>o.Балл</code> для сдач, где <code>o.Балл &gt;= 90</code>.`,
+    solution: `SELECT s.Фамилия, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE o.Балл >= 90`,
+    tokens: ['SELECT', 's.Фамилия, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', 'o.Балл >= 90'],
+    distractors: ['LEFT JOIN', 'HAVING', 'o.Балл < 90'],
+    hint1: 'Соедини Оценки с Студенты и Предметы, потом WHERE o.Балл >= 90.',
+    hint2: `SELECT s.Фамилия, p.Название, o.Балл FROM Оценки o JOIN ... JOIN ... WHERE ___;`
+  },
+  {
+    id: 11, module: '5. JOIN трёх таблиц', xp: 50, orderMatters: true,
+    title: 'Сдачи по «Базам данных»',
+    theoryTitle: 'Теория: фильтр после JOIN',
+    theory: `После <code>JOIN</code> можно фильтровать по полю любой из трёх таблиц.`,
+    task: `Выведи <code>s.Фамилия</code>, <code>s.Группа</code>, <code>o.Балл</code> всех, кто сдавал <code>N'Базы данных'</code>. Отсортируй по <code>o.Балл DESC</code>.`,
+    solution: `SELECT s.Фамилия, s.Группа, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Название = N'Базы данных' ORDER BY o.Балл DESC`,
+    tokens: ['SELECT', 's.Фамилия, s.Группа, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Название = N'Базы данных'", 'ORDER BY', 'o.Балл DESC'],
+    distractors: ['o.Балл ASC', "p.Название = N'Статистика'", 'GROUP BY'],
+    hint1: `WHERE p.Название = N'Базы данных' и ORDER BY o.Балл DESC.`,
+    hint2: `... WHERE p.Название = N'Базы данных' ORDER BY ___;`
+  },
+  {
+    id: 12, module: '6. JOIN + GROUP BY', xp: 55, orderMatters: true,
+    title: 'Средний балл по группам',
+    theoryTitle: 'Теория: связка JOIN и GROUP BY',
+    theory: `Сначала <code>JOIN</code>, потом <code>GROUP BY</code> и <code>AVG</code>.`,
+    task: `Соедини <code>Оценки o</code> и <code>Студенты s</code>. Выведи <code>s.Группа</code> и <code>ROUND(AVG(o.Балл), 1) AS Средний_балл</code>. Отсортируй по убыванию.`,
+    solution: `SELECT s.Группа, ROUND(AVG(o.Балл), 1) AS Средний_балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Группа ORDER BY Средний_балл DESC`,
+    tokens: ['SELECT', 's.Группа,', 'ROUND(AVG(o.Балл), 1) AS Средний_балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Группа', 'ORDER BY Средний_балл DESC'],
+    distractors: ['GROUP BY s.Фамилия', 'ORDER BY Средний_балл ASC', 'HAVING'],
+    hint1: 'Группировка делается по s.Группа.',
+    hint2: `SELECT s.Группа, ROUND(AVG(o.Балл), 1) AS Средний_балл FROM Оценки o JOIN ... GROUP BY ___ ORDER BY ___;`
+  },
+  {
+    id: 13, module: '6. JOIN + GROUP BY', xp: 55, orderMatters: true,
+    title: 'Статистика по предметам',
+    theoryTitle: 'Теория: двойная сортировка',
+    theory: `Двойная сортировка пишется через запятую.`,
+    task: `Соедини <code>Оценки o</code> и <code>Предметы p</code>. Выведи <code>p.Название</code>, <code>COUNT(*) AS Сдач</code> и <code>ROUND(AVG(o.Балл), 1) AS Средний</code>. Отсортируй по <code>Сдач DESC, p.Название ASC</code>.`,
+    solution: `SELECT p.Название, COUNT(*) AS Сдач, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Предметы p ON o.ID_предмета = p.ID_предмета GROUP BY p.Название ORDER BY Сдач DESC, p.Название ASC`,
+    tokens: ['SELECT', 'p.Название,', 'COUNT(*) AS Сдач,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'GROUP BY p.Название', 'ORDER BY Сдач DESC, p.Название ASC'],
+    distractors: ['GROUP BY p.Преподаватель', 'ORDER BY Сдач ASC'],
+    hint1: 'GROUP BY p.Название, затем ORDER BY Сдач DESC, p.Название ASC.',
+    hint2: `... FROM Оценки o JOIN Предметы p ON ... GROUP BY p.Название ORDER BY ___;`
+  },
+  {
+    id: 14, module: '7. LEFT JOIN и подзапросы', xp: 60, orderMatters: false, openTheory: true,
+    title: 'Предметы без оценок',
+    theoryTitle: 'Теория: LEFT JOIN + IS NULL',
+    theory: `<code>LEFT JOIN</code> + <code>WHERE правая.ID IS NULL</code> находит записи без пары.`,
+    task: `Выведи <code>p.Название</code> и <code>p.Преподаватель</code> предметов, по которым нет ни одной оценки.`,
+    solution: `SELECT p.Название, p.Преподаватель FROM Предметы p LEFT JOIN Оценки o ON p.ID_предмета = o.ID_предмета WHERE o.ID_оценки IS NULL`,
+    tokens: ['SELECT', 'p.Название, p.Преподаватель', 'FROM Предметы p', 'LEFT JOIN Оценки o ON p.ID_предмета = o.ID_предмета', 'WHERE', 'o.ID_оценки IS NULL'],
+    distractors: ['JOIN Оценки o ON p.ID_предмета = o.ID_предмета', 'o.ID_оценки IS NOT NULL', 'HAVING'],
+    hint1: 'Обязательно LEFT JOIN и проверка o.ID_оценки IS NULL.',
+    hint2: `SELECT p.Название, p.Преподаватель FROM Предметы p LEFT JOIN Оценки o ON ... WHERE ___;`
+  },
+  {
+    id: 15, module: '7. LEFT JOIN и подзапросы', xp: 60, orderMatters: true,
+    title: 'Балл выше среднего',
+    theoryTitle: 'Теория: подзапрос в WHERE',
+    theory: `Подзапрос в скобках возвращает число, с которым можно сравнить <code>o.Балл</code>.`,
+    task: `Выведи <code>s.Фамилия</code>, <code>p.Название</code>, <code>o.Балл</code> сдач выше среднего балла по всей таблице <code>Оценки</code>. Отсортируй по <code>o.Балл DESC</code>.`,
+    solution: `SELECT s.Фамилия, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE o.Балл > (SELECT AVG(Балл) FROM Оценки) ORDER BY o.Балл DESC`,
+    tokens: ['SELECT', 's.Фамилия, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', 'o.Балл > (SELECT AVG(Балл) FROM Оценки)', 'ORDER BY o.Балл DESC'],
+    distractors: ['o.Балл < (SELECT AVG(Балл) FROM Оценки)', 'HAVING'],
+    hint1: 'Сравниваем o.Балл > (SELECT AVG(Балл) FROM Оценки).',
+    hint2: `... WHERE o.Балл > (SELECT AVG(Балл) FROM Оценки) ORDER BY o.Балл DESC;`
+  },
+  {
+    id: 16, module: '8. Контрольная', xp: 75, orderMatters: true,
+    title: 'Отличники экзаменов',
+    theoryTitle: 'Контрольная: JOIN + AND + ORDER BY',
+    theory: `Комбинация <code>JOIN</code> трёх таблиц + <code>AND</code> + <code>ORDER BY</code>.`,
+    task: `Выведи <code>s.Фамилия</code>, <code>s.Специальность</code>, <code>p.Название</code>, <code>o.Балл</code>, где <code>p.Форма_контроля = N'Экзамен'</code> и <code>o.Балл &gt;= 85</code>. Отсортируй по <code>o.Балл DESC</code>.`,
+    solution: `SELECT s.Фамилия, s.Специальность, p.Название, o.Балл FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента JOIN Предметы p ON o.ID_предмета = p.ID_предмета WHERE p.Форма_контроля = N'Экзамен' AND o.Балл >= 85 ORDER BY o.Балл DESC`,
+    tokens: ['SELECT', 's.Фамилия, s.Специальность, p.Название, o.Балл', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'JOIN Предметы p ON o.ID_предмета = p.ID_предмета', 'WHERE', "p.Форма_контроля = N'Экзамен'", 'AND', 'o.Балл >= 85', 'ORDER BY o.Балл DESC'],
+    distractors: ['OR', "p.Форма_контроля = N'Зачет'"],
+    hint1: 'Соедини оба условия через AND.',
+    hint2: `... WHERE p.Форма_контроля = N'Экзамен' AND o.Балл >= 85 ORDER BY o.Балл DESC;`
+  },
+  {
+    id: 17, module: '8. Контрольная', xp: 80, orderMatters: true,
+    title: 'Топ студентов (HAVING)',
+    theoryTitle: 'Контрольная: JOIN + GROUP BY + HAVING',
+    theory: `Комбинация <code>JOIN</code> + <code>GROUP BY</code> + <code>HAVING</code> + <code>ORDER BY</code>.`,
+    task: `Выведи <code>s.Фамилия</code>, <code>s.Группа</code>, <code>COUNT(*) AS Экзаменов</code>, <code>ROUND(AVG(o.Балл), 1) AS Средний</code> для студентов с более чем 1 оценкой и средним баллом <code>&gt;= 85</code>. Отсортируй по <code>Средний DESC</code>.`,
+    solution: `SELECT s.Фамилия, s.Группа, COUNT(*) AS Экзаменов, ROUND(AVG(o.Балл), 1) AS Средний FROM Оценки o JOIN Студенты s ON o.ID_студента = s.ID_студента GROUP BY s.Фамилия, s.Группа HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85 ORDER BY Средний DESC`,
+    tokens: ['SELECT', 's.Фамилия, s.Группа,', 'COUNT(*) AS Экзаменов,', 'ROUND(AVG(o.Балл), 1) AS Средний', 'FROM Оценки o', 'JOIN Студенты s ON o.ID_студента = s.ID_студента', 'GROUP BY s.Фамилия, s.Группа', 'HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85', 'ORDER BY Средний DESC'],
+    distractors: ['WHERE COUNT(*) > 1', 'GROUP BY s.Фамилия'],
+    hint1: 'В GROUP BY должны быть оба поля: s.Фамилия, s.Группа.',
+    hint2: `... GROUP BY s.Фамилия, s.Группа HAVING COUNT(*) > 1 AND AVG(o.Балл) >= 85 ORDER BY Средний DESC;`
+  },
+  {
+    id: 18, module: '8. Контрольная', xp: 100, orderMatters: false,
+    title: 'Пересдачи (подзапрос IN)',
+    theoryTitle: 'Контрольная: подзапрос IN',
+    theory: `<code>WHERE ID_студента IN (SELECT ...)</code> проверяет вхождение в список ID.`,
+    task: `Выведи <code>Фамилия</code>, <code>Имя</code>, <code>Группа</code> студентов, у которых есть хотя бы одна оценка ниже 60.`,
+    solution: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE ID_студента IN (SELECT ID_студента FROM Оценки WHERE Балл < 60)`,
+    tokens: ['SELECT', 'Фамилия, Имя, Группа', 'FROM Студенты', 'WHERE', 'ID_студента IN', '(SELECT ID_студента FROM Оценки WHERE Балл < 60)'],
+    distractors: ['ID_студента NOT IN', '(SELECT ID_студента FROM Оценки WHERE Балл > 60)'],
+    hint1: 'Подзапрос выбирает ID_студента с Балл < 60.',
+    hint2: `SELECT Фамилия, Имя, Группа FROM Студенты WHERE ID_студента IN (___);`
+  }
+];
+
+// =========================================================
+// 3. STATE & TOKENS
+// =========================================================
+const STORAGE_KEY = 'sql_quest_card14_v2';
+let state = { currentIdx: 0, xp: 0, completed: {}, mode: 'blocks', history: [] };
+let hintStep = 0;
+let bankTokens = [];
+let chosenTokens = [];
+let draggedId = null;
+let draggedFrom = null;
+let lastCompare = null;
+
+function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) state = { ...state, ...JSON.parse(r) }; } catch (e) {} }
+function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+function classifyToken(text) {
+  if (/^(SELECT|FROM|WHERE|JOIN|LEFT JOIN|ON|AND|OR|LIKE|ORDER BY|GROUP BY|HAVING|ASC|DESC|ID_студента (NOT )?IN)/i.test(text)) return 'kw';
+  if (/'|\d/.test(text) || /^o\.Балл\s*[<>]/.test(text) || /^\(/.test(text)) return 'val';
+  return 'field';
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function buildBankForQuest(q) {
+  let seq = 1;
+  bankTokens = shuffle([...q.tokens, ...(q.distractors || [])].map(text => ({ id: 't' + (seq++), text, kind: classifyToken(text) })));
+  chosenTokens = [];
+}
+
+function getAssembledSQL() { return chosenTokens.map(t => t.text).join(' ').replace(/\s+,/g, ','); }
+function getActiveSQL() { return state.mode === 'blocks' ? getAssembledSQL() : document.getElementById('sqlEditor').value; }
+
+// =========================================================
+// 4. RENDER
+// =========================================================
+function updateHeader() {
+  const done = Object.keys(state.completed).length;
+  document.getElementById('progressCount').textContent = `${done} / ${QUESTS.length}`;
+  document.getElementById('xpBadge').textContent = `${state.xp} XP`;
+  document.getElementById('progressFill').style.width = `${Math.round((done / QUESTS.length) * 100)}%`;
+}
+
+function renderSidebar() {
+  const el = document.getElementById('questList');
+  el.innerHTML = '';
+  let lastMod = '';
+  QUESTS.forEach((q, idx) => {
+    if (q.module !== lastMod) {
+      lastMod = q.module;
+      const m = document.createElement('div');
+      m.className = 'mod-label';
+      m.textContent = q.module;
+      el.appendChild(m);
+    }
+    const btn = document.createElement('button');
+    const isDone = !!state.completed[q.id];
+    const isAct = idx === state.currentIdx;
+    btn.className = `q-item${isDone ? ' done' : ''}${isAct ? ' active' : ''}`;
+    btn.innerHTML = `<span class="q-circle">${isDone ? '✓' : q.id}</span><span>${q.title}</span>`;
+    btn.onclick = () => { state.currentIdx = idx; saveState(); loadQuest(); setMobileTab('build'); };
+    el.appendChild(btn);
+  });
+}
+
+function makeTokenEl(tok, source) {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = `token ${tok.kind}`;
+  el.textContent = tok.text;
+  el.draggable = true;
+
+  el.addEventListener('click', () => {
+    if (source === 'bank') moveToDrop(tok.id);
+    else moveToBank(tok.id);
+    hideFeedback();
+  });
+
+  el.addEventListener('dragstart', (e) => {
+    draggedId = tok.id; draggedFrom = source;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', tok.id);
+  });
+  el.addEventListener('dragend', () => {
+    el.classList.remove('dragging');
+    document.getElementById('dropZone').classList.remove('over');
+    draggedId = null; draggedFrom = null;
+  });
+
+  if (source === 'drop') {
+    el.addEventListener('dragover', (e) => e.preventDefault());
+    el.addEventListener('drop', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (!draggedId || draggedId === tok.id) return;
+      const targetIdx = chosenTokens.findIndex(t => t.id === tok.id);
+      if (draggedFrom === 'bank') {
+        const i = bankTokens.findIndex(t => t.id === draggedId);
+        if (i > -1) { const [item] = bankTokens.splice(i, 1); chosenTokens.splice(targetIdx, 0, item); }
+      } else {
+        const i = chosenTokens.findIndex(t => t.id === draggedId);
+        if (i > -1) { const [item] = chosenTokens.splice(i, 1); chosenTokens.splice(targetIdx, 0, item); }
+      }
+      renderTokens();
+      hideFeedback();
+    });
+  }
+
+  // Touch drag support
+  let ghost = null, moved = false, sx = 0, sy = 0;
+  el.addEventListener('touchstart', (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; moved = false; }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (!moved && Math.hypot(t.clientX - sx, t.clientY - sy) < 8) return;
+    moved = true; e.preventDefault();
+    if (!ghost) { ghost = el.cloneNode(true); ghost.classList.add('touch-ghost'); document.body.appendChild(ghost); el.classList.add('dragging'); }
+    ghost.style.left = (t.clientX - ghost.offsetWidth / 2) + 'px';
+    ghost.style.top = (t.clientY - ghost.offsetHeight / 2) + 'px';
+    const dz = document.getElementById('dropZone').getBoundingClientRect();
+    document.getElementById('dropZone').classList.toggle('over', t.clientX >= dz.left && t.clientX <= dz.right && t.clientY >= dz.top && t.clientY <= dz.bottom);
+  }, { passive: false });
+  el.addEventListener('touchend', (e) => {
+    if (!moved) return;
+    const t = e.changedTouches[0];
+    if (ghost) { ghost.remove(); ghost = null; }
+    el.classList.remove('dragging');
+    const dz = document.getElementById('dropZone').getBoundingClientRect();
+    document.getElementById('dropZone').classList.remove('over');
+    const inside = t.clientX >= dz.left && t.clientX <= dz.right && t.clientY >= dz.top && t.clientY <= dz.bottom;
+    if (source === 'bank' && inside) moveToDrop(tok.id);
+    else if (source === 'drop' && !inside) moveToBank(tok.id);
+    hideFeedback();
+  });
+
+  return el;
+}
+
+function renderTokens() {
+  const dz = document.getElementById('dropZone');
+  const bz = document.getElementById('bankZone');
+  dz.innerHTML = ''; bz.innerHTML = '';
+  if (chosenTokens.length === 0) dz.innerHTML = `<span class="drop-placeholder">Перетащи или нажми блоки ниже, чтобы собрать SQL-запрос</span>`;
+  else chosenTokens.forEach(t => dz.appendChild(makeTokenEl(t, 'drop')));
+  bankTokens.forEach(t => bz.appendChild(makeTokenEl(t, 'bank')));
+  const sql = getAssembledSQL();
+  document.getElementById('sqlPreview').textContent = sql || '—';
+  document.getElementById('sqlEditor').value = sql;
+}
+
+function moveToDrop(id) { const i = bankTokens.findIndex(t => t.id === id); if (i > -1) { chosenTokens.push(bankTokens.splice(i, 1)[0]); renderTokens(); } }
+function moveToBank(id) { const i = chosenTokens.findIndex(t => t.id === id); if (i > -1) { bankTokens.push(chosenTokens.splice(i, 1)[0]); renderTokens(); } }
+function clearBlocks() { bankTokens = shuffle([...bankTokens, ...chosenTokens]); chosenTokens = []; renderTokens(); hideFeedback(); }
+
+const dzEl = document.getElementById('dropZone');
+dzEl.addEventListener('dragover', (e) => { e.preventDefault(); dzEl.classList.add('over'); });
+dzEl.addEventListener('dragleave', () => dzEl.classList.remove('over'));
+dzEl.addEventListener('drop', (e) => {
+  e.preventDefault(); dzEl.classList.remove('over');
+  if (!draggedId) return;
+  if (draggedFrom === 'bank') moveToDrop(draggedId);
+  else { const i = chosenTokens.findIndex(t => t.id === draggedId); if (i > -1) { chosenTokens.push(chosenTokens.splice(i, 1)[0]); renderTokens(); } }
+  hideFeedback();
+});
+document.getElementById('bankZone').addEventListener('dragover', (e) => e.preventDefault());
+document.getElementById('bankZone').addEventListener('drop', (e) => { e.preventDefault(); if (draggedId && draggedFrom === 'drop') moveToBank(draggedId); });
+
+function setMode(m) {
+  state.mode = m; saveState();
+  document.getElementById('modeBlocksBtn').classList.toggle('active', m === 'blocks');
+  document.getElementById('modeCodeBtn').classList.toggle('active', m === 'code');
+  document.getElementById('blocksArea').style.display = m === 'blocks' ? 'block' : 'none';
+  document.getElementById('codeArea').style.display = m === 'code' ? 'block' : 'none';
+  document.getElementById('resetBlocksBtn').style.display = m === 'blocks' ? 'inline-block' : 'none';
+}
+
+function hideFeedback() {
+  const fb = document.getElementById('feedbackBanner');
+  fb.className = 'feedback-banner';
+  fb.innerHTML = '';
+}
+
+function resetResultBox() {
+  document.getElementById('resultMeta').textContent = '';
+  const rc = document.getElementById('resultContent');
+  rc.className = 'result-empty';
+  rc.innerHTML = 'Нажми «Запустить» или «Проверить», чтобы увидеть строки твоего SQL-запроса.';
+  lastCompare = null;
+}
+
+function loadQuest() {
+  const q = QUESTS[state.currentIdx];
+  hintStep = 0;
+  document.getElementById('hintBtn').textContent = 'Подсказка';
+  document.getElementById('hintBox').classList.remove('show');
+  hideFeedback();
+  resetResultBox();
+
+  document.getElementById('lessonPill').textContent = `${q.module} · +${q.xp} XP`;
+  document.getElementById('questTitle').textContent = `${q.id}. ${q.title}`;
+  document.getElementById('questTask').innerHTML = q.task;
+
+  const td = document.getElementById('theoryDetails');
+  td.open = !!q.openTheory;
+  document.getElementById('theoryTitle').textContent = q.theoryTitle || 'Краткая теория и пример';
+  document.getElementById('theoryBody').innerHTML = q.theory;
+
+  buildBankForQuest(q);
+  renderTokens();
+  updateHeader();
+  renderSidebar();
+  setMode(state.mode);
+}
+
+// =========================================================
+// 5. HINTS, NAVIGATION, TABLES
+// =========================================================
+function cycleHint() {
+  const q = QUESTS[state.currentIdx];
+  const box = document.getElementById('hintBox');
+  const btn = document.getElementById('hintBtn');
+  hintStep = (hintStep % 3) + 1;
+  box.classList.add('show');
+  if (hintStep === 1) {
+    btn.textContent = 'Шаблон (1/3)';
+    box.innerHTML = `<div class="hint-head"><span>Подсказка</span><span>1 / 3</span></div><div>${escapeHtml(q.hint1)}</div>`;
+  } else if (hintStep === 2) {
+    btn.textContent = 'Ответ (2/3)';
+    box.innerHTML = `<div class="hint-head"><span>Шаблон</span><span>2 / 3</span></div><pre>${escapeHtml(q.hint2)}</pre>`;
+  } else {
+    btn.textContent = 'Скрыть (3/3)';
+    box.innerHTML = `<div class="hint-head"><span>Готовый ответ</span><button class="btn btn-primary btn-sm" onclick="autoAssembleSolution()">Собрать за меня</button></div><pre>${escapeHtml(q.solution)};</pre>`;
+  }
+}
+
+function autoAssembleSolution() {
+  const q = QUESTS[state.currentIdx];
+  let seq = 1;
+  chosenTokens = q.tokens.map(text => ({ id: 'a' + (seq++), text, kind: classifyToken(text) }));
+  bankTokens = (q.distractors || []).map(text => ({ id: 'd' + (seq++), text, kind: classifyToken(text) }));
+  renderTokens();
+  document.getElementById('sqlEditor').value = q.solution + ';';
+  hideFeedback();
+}
+
+function prevQuest() { state.currentIdx = Math.max(0, state.currentIdx - 1); saveState(); loadQuest(); }
+function nextQuest() { state.currentIdx = Math.min(QUESTS.length - 1, state.currentIdx + 1); saveState(); loadQuest(); }
+function openCheatSheet() { document.getElementById('cheatModal').classList.add('show'); }
+function closeModal() { document.getElementById('cheatModal').classList.remove('show'); }
+
+function resetProgress() {
+  if (!confirm('Сбросить весь прогресс?')) return;
+  state = { currentIdx: 0, xp: 0, completed: {}, mode: state.mode, history: [] };
+  saveState(); loadQuest(); renderHistory();
+}
+
+// MOBILE TABS
+function setMobileTab(tab) {
+  document.body.dataset.mtab = tab;
+  document.querySelectorAll('.mnav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  if (tab === 'history') renderHistory();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+// ATTEMPT HISTORY & BACKUP
+function addHistoryEntry(q, sql, status, rowsCount) {
+  if (!Array.isArray(state.history)) state.history = [];
+  const d = new Date();
+  const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  const date = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+  state.history.unshift({
+    ts: `${date} ${time}`,
+    questId: q.id,
+    questTitle: q.title,
+    mode: state.mode,
+    sql: sql.trim(),
+    status,
+    rows: rowsCount
+  });
+  if (state.history.length > 100) state.history = state.history.slice(0, 100);
+  saveState();
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = state.history || [];
+  const countEl = document.getElementById('mobileHistCount');
+  if (countEl) countEl.textContent = `${list.length}`;
+  const html = list.length === 0
+    ? `<div style="color:var(--muted);font-size:13px;padding:12px 0;">Пока нет попыток. Собери запрос и нажми «Проверить» или «Запустить».</div>`
+    : list.map((h, i) => {
+        const label = h.status === 'ok' ? 'Верно' : h.status === 'err' ? 'Ошибка' : 'Запуск';
+        return `<div class="hist-item">
+          <div class="hist-head">
+            <span><strong>${h.questId}. ${escapeHtml(h.questTitle)}</strong> · <span style="color:var(--muted);">${escapeHtml(h.ts)}</span></span>
+            <span class="hist-badge ${h.status}">${label}${typeof h.rows === 'number' ? ` · ${h.rows}` : ''}</span>
+          </div>
+          <div class="hist-sql">${escapeHtml(h.sql)}</div>
+          <div><button class="btn btn-soft btn-sm" onclick="restoreHistory(${i})">Открыть в редакторе</button></div>
+        </div>`;
+      }).join('');
+  const dList = document.getElementById('desktopHistoryList');
+  const mList = document.getElementById('mobileHistoryList');
+  if (dList) dList.innerHTML = html;
+  if (mList) mList.innerHTML = html;
+}
+
+function restoreHistory(idx) {
+  const h = (state.history || [])[idx];
+  if (!h) return;
+  const qIdx = QUESTS.findIndex(q => q.id === h.questId);
+  if (qIdx >= 0) state.currentIdx = qIdx;
+  state.mode = 'code';
+  saveState();
+  loadQuest();
+  document.getElementById('sqlEditor').value = h.sql;
+  document.getElementById('sqlPreview').textContent = h.sql;
+  closeHistoryModal();
+  setMobileTab('build');
+}
+
+function openHistoryModal() { renderHistory(); document.getElementById('historyModal').classList.add('show'); }
+function closeHistoryModal() { document.getElementById('historyModal').classList.remove('show'); }
+
+function clearHistory() {
+  if (!confirm('Очистить историю попыток? (Прогресс и XP сохранятся)')) return;
+  state.history = [];
+  saveState();
+  renderHistory();
+}
+
+function exportProgress() {
+  const data = JSON.stringify(state, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'sql-quest-card14-progress.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function importProgressPrompt() {
+  const raw = prompt('Вставь содержимое JSON-файла с прогрессом:');
+  if (!raw) return;
+  try {
+    const parsed = JSON.parse(raw);
+    if (typeof parsed !== 'object' || !parsed) throw new Error('bad');
+    state = { ...state, ...parsed };
+    saveState();
+    loadQuest();
+    renderHistory();
+    alert('Прогресс и история успешно загружены!');
+  } catch (e) {
+    alert('Не удалось прочитать JSON.');
+  }
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function renderTable(rows) {
+  if (!rows || rows.length === 0) return `<div style="padding:12px;color:var(--muted);font-style:italic;">0 строк</div>`;
+  const cols = Object.keys(rows[0]);
+  return `<table><thead><tr>${cols.map(c => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r => `<tr>${cols.map(c => r[c] == null ? `<td class="null-val">NULL</td>` : `<td>${escapeHtml(String(r[c]))}</td>`).join('')}</tr>`).join('')
+  }</tbody></table>`;
+}
+
+function showDataTab(name, btn) {
+  document.querySelectorAll('.data-card .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.getElementById('dataPreview').innerHTML = renderTable(DB_DATA[name]);
+}
+
+function showResultTable(rows, metaText) {
+  document.getElementById('resultMeta').textContent = metaText || `${rows.length} стр.`;
+  const rc = document.getElementById('resultContent');
+  rc.className = 'table-wrap';
+  rc.innerHTML = renderTable(rows);
+}
+
+function showResultCompare(actual, expected, activeTab = 'actual') {
+  lastCompare = { actual, expected };
+  document.getElementById('resultMeta').textContent = `У тебя: ${actual.length} / Надо: ${expected.length}`;
+  const rc = document.getElementById('resultContent');
+  rc.className = '';
+  rc.style.display = 'flex';
+  rc.style.flexDirection = 'column';
+  rc.style.flex = '1';
+  rc.style.minHeight = '0';
+  rc.innerHTML = `
+    <div class="res-tabs">
+      <button class="tab-btn${activeTab === 'actual' ? ' active' : ''}" onclick="showResultCompare(lastCompare.actual, lastCompare.expected, 'actual')">Твой (${actual.length})</button>
+      <button class="tab-btn${activeTab === 'expected' ? ' active' : ''}" onclick="showResultCompare(lastCompare.actual, lastCompare.expected, 'expected')">Ожидаемый (${expected.length})</button>
+    </div>
+    <div class="table-wrap">${renderTable(activeTab === 'actual' ? actual : expected)}</div>
+  `;
+}
+
+// =========================================================
+// 6. SQL EXECUTION & CHECKING
+// =========================================================
+function executeUserSQL(raw) {
+  const cleaned = preprocessTSQL(raw);
+  if (!cleaned) throw new Error('EMPTY');
+  const res = alasql(cleaned);
+  return Array.isArray(res) ? res : [];
+}
+
+function normVal(v) {
+  if (v === null || v === undefined) return 'NULL';
+  if (typeof v === 'number') return String(Math.round(v * 100) / 100);
+  return String(v).trim().toLowerCase();
+}
+
+function compareResults(actual, expected, orderMatters) {
+  if (actual.length !== expected.length) return { ok: false, reason: `Ожидалось строк: ${expected.length}, у тебя: ${actual.length}.` };
+  if (expected.length === 0) return { ok: true };
+  const ec = Object.keys(expected[0]), ac = Object.keys(actual[0]);
+  if (ac.length !== ec.length) return { ok: false, reason: `Ожидалось столбцов: ${ec.length}, у тебя: ${ac.length}.` };
+  const key = (r, cs) => cs.map(c => normVal(r[c])).join(' | ');
+  const ak = actual.map(r => key(r, ac)), ek = expected.map(r => key(r, ec));
+  if (orderMatters) {
+    for (let i = 0; i < ek.length; i++) if (ak[i] !== ek[i]) return { ok: false, reason: `Порядок или значения в строке ${i + 1} не совпали.` };
+    return { ok: true };
+  }
+  const sa = [...ak].sort(), se = [...ek].sort();
+  for (let i = 0; i < se.length; i++) if (sa[i] !== se[i]) return { ok: false, reason: 'Значения строк отличаются от ожидаемых.' };
+  return { ok: true };
+}
+
+function translateError(msg) {
+  if (msg === 'EMPTY') return 'Сначала собери запрос из блоков или напиши его вручную.';
+  if (/Parse error/i.test(msg)) return 'Проверь порядок блоков: SELECT → FROM → JOIN → WHERE → GROUP BY → HAVING → ORDER BY.';
+  if (/Table does not exist/i.test(msg)) return 'Таблица не найдена. Доступны: Студенты, Предметы, Оценки.';
+  if (/Column/i.test(msg)) return 'Неверное имя столбца — сверься со справочником справа.';
+  return msg;
+}
+
+function setFeedback(kind, html) {
+  const fb = document.getElementById('feedbackBanner');
+  fb.className = `feedback-banner show ${kind}`;
+  fb.innerHTML = html;
+}
+
+function runOnly() {
+  const q = QUESTS[state.currentIdx];
+  const raw = getActiveSQL();
+  try {
+    const rows = executeUserSQL(raw);
+    addHistoryEntry(q, raw, 'run', rows.length);
+    setFeedback('info', `<span>Запрос выполнен · строк: ${rows.length}</span>`);
+    showResultTable(rows, `${rows.length} стр.`);
+  } catch (err) {
+    if (raw.trim()) addHistoryEntry(q, raw, 'err', null);
+    setFeedback('err', `<span>${escapeHtml(translateError(err.message))}</span>`);
+    resetResultBox();
+  }
+}
+
+function runAndCheck() {
+  const q = QUESTS[state.currentIdx];
+  const raw = getActiveSQL();
+  const expected = executeUserSQL(q.solution);
+  try {
+    const actual = executeUserSQL(raw);
+    const cmp = compareResults(actual, expected, q.orderMatters);
+    if (cmp.ok) {
+      addHistoryEntry(q, raw, 'ok', actual.length);
+      const first = !state.completed[q.id];
+      if (first) { state.completed[q.id] = true; state.xp += q.xp; saveState(); updateHeader(); renderSidebar(); }
+      const hasNext = state.currentIdx < QUESTS.length - 1;
+      setFeedback('ok', `<span>Верно!${first ? ` +${q.xp} XP` : ''}</span>${hasNext ? `<button class="btn btn-primary btn-sm" onclick="nextQuest()">Дальше →</button>` : `<span>Все 18 заданий решены!</span>`}`);
+      showResultTable(actual, `Верно · ${actual.length} стр.`);
+    } else {
+      addHistoryEntry(q, raw, 'err', actual.length);
+      setFeedback('err', `<span>Почти! ${escapeHtml(cmp.reason)}</span>`);
+      showResultCompare(actual, expected, 'actual');
+    }
+  } catch (err) {
+    if (raw.trim()) addHistoryEntry(q, raw, 'err', null);
+    setFeedback('err', `<span>${escapeHtml(translateError(err.message))}</span>`);
+    resetResultBox();
+  }
+}
+
+document.getElementById('sqlEditor').addEventListener('input', () => {
+  document.getElementById('sqlPreview').textContent = document.getElementById('sqlEditor').value.trim() || '—';
+});
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runAndCheck(); }
+});
+
+document.body.dataset.mtab = 'build';
+loadState();
+initDB();
+showDataTab('Студенты', document.querySelector('.data-card .tab-btn'));
+loadQuest();
+renderHistory();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
