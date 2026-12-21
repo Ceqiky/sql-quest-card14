@@ -137,6 +137,7 @@ class CopilotStyleSqlChat:
 
         self.pinned = True
         self.root.attributes("-topmost", True)
+        self.alpha = 1.0
         self.busy = False
         self.messages = []
         self.last_sql = ""
@@ -487,6 +488,14 @@ class CopilotStyleSqlChat:
         if kc == 81:  # Ctrl+Q -> close window
             self.root.destroy()
             return "break"
+        if kc == 38:  # Ctrl+Up -> more opaque
+            self.alpha = min(1.0, round(self.alpha + 0.1, 2))
+            self.root.attributes("-alpha", self.alpha)
+            return "break"
+        if kc == 40:  # Ctrl+Down -> more transparent
+            self.alpha = max(0.25, round(self.alpha - 0.1, 2))
+            self.root.attributes("-alpha", self.alpha)
+            return "break"
 
         # Text editing shortcuts (work inside Text widgets on RU + EN)
         if isinstance(w, tk.Text):
@@ -598,36 +607,33 @@ class CopilotStyleSqlChat:
             font=("Segoe UI", 9)
         ).pack(side="left")
 
-        # Clean code card (hidden until reply actually contains code)
-        code_card = tk.Frame(
-            wrap, bg="#f6f8fa",
-            highlightthickness=1, highlightbackground="#e5e7eb"
-        )
+        # Clean borderless, ultra-light code block (blends smoothly into white canvas)
+        code_card = tk.Frame(wrap, bg="#ffffff")
 
-        code_head = tk.Frame(code_card, bg="#f1f3f5", height=26, padx=8)
+        code_head = tk.Frame(code_card, bg="#ffffff", height=22, padx=2)
         code_head.pack(fill="x")
         code_head.pack_propagate(False)
 
         lang_lbl = tk.Label(
-            code_head, text="code", bg="#f1f3f5", fg="#6e6e6e",
+            code_head, text="sql", bg="#ffffff", fg="#b0b7c3",
             font=("Consolas", 8)
         )
-        lang_lbl.pack(side="left", pady=4)
+        lang_lbl.pack(side="left", pady=2)
 
-        copy_btn = make_fluent_btn(code_head, "\uE8C8", None, bg="#f1f3f5", fg="#555555", hover_bg="#e2e5e9", size=9)
+        copy_btn = make_fluent_btn(code_head, "\uE8C8", None, bg="#ffffff", fg="#9ca3af", hover_bg="#f3f4f6", size=9)
         copy_btn.pack(side="right", fill="y")
 
         code_txt = tk.Text(
-            code_card, bg="#f6f8fa", fg="#1f1f1f", relief="flat", bd=0,
-            font=("Consolas", 10), wrap="word", height=2, padx=10, pady=8
+            code_card, bg="#ffffff", fg="#6b7280", relief="flat", bd=0,
+            font=("Consolas", 10), wrap="word", height=2, padx=2, pady=4
         )
         code_txt.pack(fill="x")
         code_txt.configure(state="disabled")
 
-        # Clean prose below (pure white, Segoe UI, no markdown junk)
+        # Ultra-light prose below
         note_lbl = tk.Label(
-            wrap, text="…", bg="#ffffff", fg="#2c2c2c",
-            font=("Segoe UI", 10), justify="left", wraplength=360, anchor="w"
+            wrap, text="…", bg="#ffffff", fg="#7c8594",
+            font=("Segoe UI", 10), justify="left", wraplength=440, anchor="w"
         )
         note_lbl.pack(fill="x", pady=(2, 0))
 
