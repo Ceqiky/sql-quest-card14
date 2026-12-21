@@ -138,6 +138,7 @@ class CopilotStyleSqlChat:
         self.pinned = True
         self.root.attributes("-topmost", True)
         self.alpha = 1.0
+        self.last_alpha = 1.0
         self.busy = False
         self.messages = []
         self.last_sql = ""
@@ -488,12 +489,26 @@ class CopilotStyleSqlChat:
         if kc == 81:  # Ctrl+Q -> close window
             self.root.destroy()
             return "break"
-        if kc == 38:  # Ctrl+Up -> more opaque
+        if kc == 38:  # Ctrl+Up -> more opaque (up to 1.0)
             self.alpha = min(1.0, round(self.alpha + 0.1, 2))
+            if self.alpha > 0:
+                self.last_alpha = self.alpha
             self.root.attributes("-alpha", self.alpha)
             return "break"
-        if kc == 40:  # Ctrl+Down -> more transparent
-            self.alpha = max(0.25, round(self.alpha - 0.1, 2))
+        if kc == 40:  # Ctrl+Down -> more transparent (down to 0.0)
+            self.alpha = max(0.0, round(self.alpha - 0.1, 2))
+            if self.alpha > 0:
+                self.last_alpha = self.alpha
+            self.root.attributes("-alpha", self.alpha)
+            return "break"
+        if kc == 37:  # Ctrl+Left -> hide (opacity 0.0, keep last_alpha)
+            if self.alpha > 0:
+                self.last_alpha = self.alpha
+            self.alpha = 0.0
+            self.root.attributes("-alpha", 0.0)
+            return "break"
+        if kc == 39:  # Ctrl+Right -> restore to last_alpha
+            self.alpha = self.last_alpha if self.last_alpha > 0 else 0.5
             self.root.attributes("-alpha", self.alpha)
             return "break"
 
