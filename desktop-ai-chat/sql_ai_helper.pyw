@@ -467,7 +467,7 @@ class CopilotStyleSqlChat:
                 self.busy_lbl.config(text="SQL скопирован ✓")
                 self.root.after(1400, lambda: self.busy_lbl.config(text=""))
             return "break"
-        if kc == 78:  # Ctrl+N -> new chat
+        if kc in (78, 75):  # Ctrl+N or Ctrl+K -> clear chat (RU + EN)
             self.new_chat()
             return "break"
         if kc == 80:  # Ctrl+P -> toggle always-on-top pin
