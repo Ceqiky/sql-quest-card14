@@ -156,10 +156,31 @@
     }
 
     @media (max-width: 1119px) {
+      html, body {
+        height: 100dvh;
+        overflow: hidden;
+      }
+      .topbar {
+        height: 46px;
+        padding: 0 12px;
+        gap: 10px;
+      }
+      .topbar .icon-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+      }
+      .progress-track { height: 8px; }
+      .xp-pill { font-size: 12px; padding: 4px 9px; }
+
       .layout {
-        display: block;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
         max-width: 680px;
-        padding: 16px 16px calc(92px + env(safe-area-inset-bottom));
+        padding: 10px 12px 0;
+        overflow: hidden;
       }
       .sidebar, .data-col { display: none; }
     }
@@ -228,10 +249,78 @@
 
     @media (max-width: 1119px) {
       .stage {
+        flex: 1;
+        min-height: 0;
         background: transparent;
         border: none;
         padding: 0;
-        overflow: visible;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .stage-top { margin-bottom: 6px; }
+      .step-label { font-size: 12px; }
+      .seg-btn { padding: 4px 10px; font-size: 12px; }
+
+      h1.q-title { font-size: 17px; margin-bottom: 4px; line-height: 1.2; }
+      .q-task { font-size: 14px; line-height: 1.38; margin-bottom: 8px; }
+      .q-task code { font-size: 13px; padding: 1px 5px; }
+
+      details.theory { display: none; }
+
+      #blocksArea {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow: hidden;
+      }
+      #codeArea {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      textarea#sqlEditor {
+        flex: 1;
+        min-height: 0;
+        font-size: 16px;
+        padding: 10px 12px;
+      }
+
+      .drop-zone {
+        flex: 0 1 auto;
+        min-height: 76px;
+        max-height: 44%;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 9px 10px;
+        gap: 6px;
+        border-radius: 13px;
+      }
+      .bank-zone {
+        flex: 1;
+        min-height: 0;
+        margin-top: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        align-content: flex-start;
+        gap: 7px;
+        padding-bottom: 6px;
+      }
+      .token {
+        font-size: 13px;
+        padding: 7px 10px;
+        min-height: 34px;
+        border-radius: 10px;
+      }
+
+      .feedback {
+        margin-top: 8px;
+        padding: 8px 12px;
+        font-size: 13px;
+        flex-shrink: 0;
       }
     }
 
@@ -435,18 +524,14 @@
 
     @media (max-width: 1119px) {
       .action-bar {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 45;
-        background: rgba(248, 250, 252, 0.94);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
+        flex-shrink: 0;
+        background: var(--bg);
         border-top: 1px solid var(--line);
-        padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-        margin-top: 0;
+        padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+        margin-top: 8px;
       }
+      .action-bar .icon-btn { width: 42px; height: 42px; border-radius: 12px; }
+      .btn-check { height: 42px; font-size: 15px; border-radius: 12px; }
     }
 
     .action-bar .icon-btn {
@@ -1263,8 +1348,9 @@ function setMode(m) {
   state.mode = m; saveState();
   document.getElementById('modeBlocksBtn').classList.toggle('active', m === 'blocks');
   document.getElementById('modeCodeBtn').classList.toggle('active', m === 'code');
-  document.getElementById('blocksArea').style.display = m === 'blocks' ? 'block' : 'none';
-  document.getElementById('codeArea').style.display = m === 'code' ? 'block' : 'none';
+  const isMob = window.innerWidth < 1120;
+  document.getElementById('blocksArea').style.display = m === 'blocks' ? (isMob ? 'flex' : 'block') : 'none';
+  document.getElementById('codeArea').style.display = m === 'code' ? (isMob ? 'flex' : 'block') : 'none';
 }
 
 function resetCheckState() {
@@ -1328,8 +1414,12 @@ function switchHintTab(tab) {
   const q = QUESTS[state.currentIdx];
   if (tab === 'hint') {
     body.innerHTML = `
-      <p style="margin-bottom:12px;">${escapeHtml(q.hint)}</p>
-      <details class="theory" style="margin-bottom:12px;">
+      <div style="margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;">${escapeHtml(q.theoryTitle || 'Теория')}</div>
+        <div style="font-size:13.5px;color:var(--sec);">${q.theory}</div>
+      </div>
+      <p style="margin-bottom:12px;"><strong>Подсказка:</strong> ${escapeHtml(q.hint)}</p>
+      <details class="theory" style="display:block;margin-bottom:12px;">
         <summary><span>Показать готовый ответ</span><svg class="ico chev" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></summary>
         <div class="theory-body">
           <pre>${escapeHtml(q.solution)};</pre>
