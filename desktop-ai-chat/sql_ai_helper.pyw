@@ -14,16 +14,20 @@ except Exception:
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 OLLAMA_URL = "http://127.0.0.1:11434"
-MODEL = "qwen2.5-coder:3b"
-# Tuned for ASUS Vivobook S 16 (Intel Core i7-13620H: 6 P-cores + 4 E-cores, 16 GB RAM)
+MODELS = [
+    ("Fast (1.5b)", "qwen2.5-coder:1.5b"),
+    ("Smart (3b)",  "qwen2.5-coder:3b"),
+]
+DEFAULT_MODEL_IDX = 1  # Start on Smart (3b); switch to Fast (1.5b) anytime
+# Turbo mode tuned for ASUS Vivobook S 16 (Intel Core i7-13620H: 6 P-cores, 16 GB RAM)
 OLLAMA_OPTIONS = {
-    "temperature": 0.15,
-    "num_thread": 6,     # Pin to the 6 physical P-cores (faster & quieter than spilling onto E-cores)
-    "num_ctx": 2048,     # Fast prefill + low RAM footprint for 16 GB laptop
+    "temperature": 0.1,
+    "num_thread": 6,     # 6 physical P-cores
+    "num_ctx": 1024,     # Minimal context = instant prefill
     "num_batch": 512,
-    "num_predict": 320,  # Concise, fast exam answers without rambling
+    "num_predict": 140,  # Pure SQL only (2-3x faster!)
 }
-KEEP_ALIVE = "30m"       # Keep model warm in RAM so replies start immediately
+KEEP_ALIVE = "30m"
 
 CARDS = {
     1: ("№1 Библиотека", "БД: Библиотека\n- Студенты (ID_студента, Фамилия, Имя, Группа, Курс)\n- Книги (ID_книги, Название, Автор, Жанр, Год_издания, Количество_экз)\n- Выдачи (ID_выдачи, ID_студента, ID_книги, Дата_выдачи, Дата_возврата)"),
@@ -52,12 +56,12 @@ CARDS = {
 def build_system_prompt(card_num: int) -> str:
     _, schema = CARDS.get(card_num, CARDS[14])
     return (
-        "Ты — универсальный локальный ИИ-ассистент на русском языке. Отвечай понятно, точно и по делу.\n\n"
-        f"Активная схема базы данных Microsoft SQL Server (T-SQL):\n{schema}\n"
-        "Для T-SQL всегда ставь префикс N'...' у кириллических строк, используй LEN(), LEFT(), UPPER(), ROUND(), TOP, ISNULL(), JOIN, LEFT JOIN, GROUP BY, HAVING, подзапросы.\n\n"
-        "Правила оформления:\n"
-        "- Если в ответе нужен код, помести его в блок ```язык ... ```.\n"
-        "- Если вопрос теоретический или общий, отвечай обычным чистым текстом без лишнего кода и без звёздочек markdown."
+        "Ты генератор чистого Microsoft SQL Server (T-SQL).\n"
+        f"Схема:\n{schema}\n"
+        "Правила:\n"
+        "1. Выводи ТОЛЬКО чистый T-SQL код внутри ```sql ... ``` без каких-либо пояснений, заголовков и лишнего текста.\n"
+        "2. Кириллические строки всегда пиши с префиксом N'...'.\n"
+        "3. Если вопрос НЕ про SQL, ответь максимально кратко в 1-2 предложения."
     )
 
 
@@ -141,6 +145,7 @@ class CopilotStyleSqlChat:
         self.messages = []
         self.last_sql = ""
         self.active_card = 14
+        self.model_idx = DEFAULT_MODEL_IDX
         self._drag = (0, 0)
         self._rsz = None
 
@@ -149,12 +154,16 @@ class CopilotStyleSqlChat:
         self.root.after(10, self._show_in_taskbar)
         self.root.after(150, self._warmup_model)
 
+    def _current_model(self) -> str:
+        return MODELS[self.model_idx][1]
+
     def _warmup_model(self):
-        """Preload model into RAM on launch so the first answer is instant."""
+        """Preload active model into RAM so the first answer is instant."""
+        model_name = self._current_model()
         def worker():
             try:
                 payload = json.dumps({
-                    "model": MODEL,
+                    "model": model_name,
                     "keep_alive": KEEP_ALIVE,
                     "options": OLLAMA_OPTIONS,
                     "messages": []
@@ -383,6 +392,25 @@ class CopilotStyleSqlChat:
             font=(ICON_FONT, 7), padx=4, pady=3
         ).pack(side="left", padx=(0, 2))
 
+        # Sleek model switcher pill (Fast 1.5b / Smart 3b)
+        model_pill = tk.Frame(
+            bar, bg="#ffffff",
+            highlightthickness=1, highlightbackground="#e6e8ec", cursor="hand2"
+        )
+        model_pill.pack(side="left", padx=(6, 0))
+        self.model_lbl = tk.Label(
+            model_pill, text=MODELS[self.model_idx][0], bg="#ffffff", fg="#2c2c2c",
+            font=("Segoe UI", 9), padx=6, pady=2, cursor="hand2"
+        )
+        self.model_lbl.pack(side="left")
+        m_chev = tk.Label(
+            model_pill, text="\uE70D", bg="#ffffff", fg="#616161",
+            font=(ICON_FONT, 7), padx=4, pady=3, cursor="hand2"
+        )
+        m_chev.pack(side="left", padx=(0, 2))
+        for w in (model_pill, self.model_lbl, m_chev):
+            w.bind("<Button-1>", self._open_model_menu)
+
         self.busy_lbl = tk.Label(bar, text="", bg="#ffffff", fg="#8a8a8a", font=("Segoe UI", 9), padx=6)
         self.busy_lbl.pack(side="left")
 
@@ -506,6 +534,18 @@ class CopilotStyleSqlChat:
         self.active_card = num
         label, _ = CARDS[num]
         self.doc_lbl.configure(text=label if num != 14 else "Активный документ")
+
+    def _open_model_menu(self, event):
+        menu = tk.Menu(self.root, tearoff=0, bg="#ffffff", fg="#1f1f1f", font=("Segoe UI", 9))
+        for idx, (label, _) in enumerate(MODELS):
+            prefix = "✓ " if idx == self.model_idx else "   "
+            menu.add_command(label=f"{prefix}{label}", command=lambda i=idx: self._select_model(i))
+        menu.tk_popup(event.x_root, event.y_root)
+
+    def _select_model(self, idx: int):
+        self.model_idx = idx
+        self.model_lbl.configure(text=MODELS[idx][0])
+        self._warmup_model()
 
     def toggle_pin(self):
         self.pinned = not self.pinned
@@ -657,15 +697,20 @@ class CopilotStyleSqlChat:
         self.send_btn.configure(fg="#c8c8c8")
         self.busy_lbl.config(text="…")
 
+        model_name = self._current_model()
+
         def worker():
             chunks = []
             try:
                 payload = json.dumps({
-                    "model": MODEL,
+                    "model": model_name,
                     "stream": True,
                     "keep_alive": KEEP_ALIVE,
                     "options": OLLAMA_OPTIONS,
-                    "messages": [{"role": "system", "content": sys_prompt}] + self.messages[-6:]
+                    "messages": [
+                        {"role": "system", "content": sys_prompt},
+                        {"role": "user", "content": prompt}
+                    ]
                 }).encode("utf-8")
                 req = urllib.request.Request(
                     f"{OLLAMA_URL}/api/chat",
