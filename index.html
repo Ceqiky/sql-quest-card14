@@ -722,7 +722,7 @@
         flex-direction: column;
         max-width: none;
         width: 100%;
-        padding: 8px 10px 0;
+        padding: 12px 10px 0;
         overflow: hidden;
       }
       .sidebar, .data-col { display: none !important; }
@@ -739,13 +739,13 @@
         overflow: hidden;
       }
 
-      .stage-top { margin-bottom: 6px; }
+      .stage-top { margin-bottom: 10px; }
       .step-label { font-size: var(--t-cap); }
       .seg-btn { padding: 4px 10px; font-size: var(--t-cap); }
 
-      h1.q-title { font-size: var(--t-title); margin-bottom: 4px; line-height: 1.22; }
-      .q-task { font-size: var(--t-body); line-height: 1.4; margin-bottom: 10px; }
-      .q-task code { font-size: var(--t-code); padding: 1px 5px; }
+      h1.q-title { font-size: var(--t-title); margin-top: 2px; margin-bottom: 6px; line-height: 1.24; }
+      .q-task { font-size: 14px; line-height: 1.4; margin-bottom: 10px; }
+      .q-task code { font-size: 12.5px; padding: 1.5px 5px; }
 
       details.theory { display: none; }
 
@@ -755,7 +755,9 @@
         display: flex;
         flex-direction: column;
         gap: 10px;
-        overflow: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 6px;
       }
       #codeArea {
         flex: 1;
@@ -765,38 +767,40 @@
       }
       textarea#sqlEditor {
         flex: 1;
-        min-height: 0;
+        min-height: 140px;
+        width: 100%;
         font-size: 16px;
         padding: 10px 12px;
         border-radius: 11px;
       }
 
       .drop-zone {
-        flex: 0 1 auto;
-        min-height: 76px;
-        max-height: 44%;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
+        flex: 0 0 auto;
+        width: 100%;
+        min-height: 96px;
+        max-height: none;
+        overflow: visible;
         background: var(--bg);
         border: 1px dashed #cbd5e1;
-        padding: 8px;
+        padding: 10px;
         gap: 6px;
-        border-radius: 11px;
+        border-radius: 12px;
       }
       .bank-zone {
-        flex: 1;
+        flex: 0 0 auto;
+        width: 100%;
         min-height: 0;
         margin-top: 0;
-        overflow-y: auto;
-        -webkit-overflow-scrolling: touch;
         align-content: flex-start;
         gap: 7px;
-        padding-bottom: 4px;
       }
       .token {
         font-size: var(--t-code);
         padding: 6.5px 10px;
         min-height: 34px;
+        max-width: 100%;
+        white-space: normal;
+        text-align: left;
         border-radius: 9px;
       }
 
