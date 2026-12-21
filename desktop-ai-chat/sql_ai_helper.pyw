@@ -469,12 +469,8 @@ class CopilotStyleSqlChat:
         w = event.widget
 
         # Global app shortcuts
-        if kc == 67 and shift:  # Ctrl+Shift+C -> copy last SQL
-            if self.last_sql:
-                self.root.clipboard_clear()
-                self.root.clipboard_append(self.last_sql)
-                self.busy_lbl.config(text="SQL скопирован ✓")
-                self.root.after(1400, lambda: self.busy_lbl.config(text=""))
+        if (kc == 67 and shift) or kc == 69:  # Ctrl+Shift+C or Ctrl+E -> copy last reply
+            self._copy_last_reply()
             return "break"
         if kc in (78, 75):  # Ctrl+N or Ctrl+K -> clear chat (RU + EN)
             self.new_chat()
@@ -517,8 +513,12 @@ class CopilotStyleSqlChat:
             if kc == 86:  # Ctrl+V / Ctrl+М
                 self._paste_into(w)
                 return "break"
-            if kc == 67:  # Ctrl+C / Ctrl+С
-                w.event_generate("<<Copy>>")
+            if kc == 67:  # Ctrl+C / Ctrl+С -> copy selection, or last reply if nothing selected
+                try:
+                    w.get("sel.first", "sel.last")
+                    w.event_generate("<<Copy>>")
+                except tk.TclError:
+                    self._copy_last_reply()
                 return "break"
             if kc == 88:  # Ctrl+X / Ctrl+Ч
                 w.event_generate("<<Cut>>")
@@ -533,6 +533,14 @@ class CopilotStyleSqlChat:
                     pass
                 return "break"
         return None
+
+    def _copy_last_reply(self):
+        if not self.last_sql:
+            return
+        self.root.clipboard_clear()
+        self.root.clipboard_append(self.last_sql)
+        self.busy_lbl.config(text="Скопировано ✓")
+        self.root.after(1200, lambda: self.busy_lbl.config(text=""))
 
     def _bind_context_menu(self, widget):
         menu = tk.Menu(widget, tearoff=0, bg="#ffffff", fg="#1f1f1f", font=("Segoe UI", 9))
