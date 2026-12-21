@@ -43,10 +43,10 @@
 
       /* Unified Type Scale */
       --t-title: 18px;
-      --t-body: 15px;
-      --t-ui: 13.5px;
+      --t-body: 14.5px;
+      --t-ui: 13px;
       --t-code: 13px;
-      --t-cap: 12px;
+      --t-cap: 11.5px;
 
       --sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
       --mono: ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
@@ -355,7 +355,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 13.5px;
+      font-size: var(--t-ui);
       font-weight: 600;
       color: var(--sec);
       user-select: none;
@@ -367,7 +367,7 @@
       margin-top: 9px;
       padding-top: 9px;
       border-top: 1px solid var(--line);
-      font-size: 13.5px;
+      font-size: var(--t-body);
       color: var(--sec);
     }
     .theory-body pre {
@@ -377,7 +377,7 @@
       padding: 9px 11px;
       border-radius: 9px;
       font-family: var(--mono);
-      font-size: 12.5px;
+      font-size: var(--t-code);
       overflow-x: auto;
     }
 
@@ -400,7 +400,7 @@
     }
     .drop-ph {
       font-family: var(--mono);
-      font-size: 13px;
+      font-size: var(--t-code);
       color: #94a3b8;
       padding: 6px 4px;
       pointer-events: none;
@@ -451,7 +451,7 @@
       width: 100%;
       min-height: 156px;
       font-family: var(--mono);
-      font-size: 16px;
+      font-size: var(--t-code);
       line-height: 1.5;
       padding: 13px 14px;
       border-radius: 14px;
@@ -467,7 +467,7 @@
       margin-top: 14px;
       padding: 11px 14px;
       border-radius: 12px;
-      font-size: 14px;
+      font-size: var(--t-ui);
       font-weight: 600;
       align-items: center;
       justify-content: space-between;
@@ -479,7 +479,7 @@
     .feedback.err { background: var(--err-soft); color: var(--err-ink); }
     .solved-code {
       font-family: var(--mono);
-      font-size: 12px;
+      font-size: var(--t-code);
       line-height: 1.45;
       color: var(--text);
       background: rgba(255, 255, 255, 0.85);
@@ -512,7 +512,7 @@
       border-radius: 13px;
       background: var(--green);
       color: #fff;
-      font-size: 15.5px;
+      font-size: var(--t-body);
       font-weight: 700;
       box-shadow: 0 3px 0 var(--green-lip);
       transition: transform 0.08s ease, filter 0.12s ease;
@@ -544,7 +544,7 @@
     .tab-btn {
       padding: 6px 12px;
       border-radius: 99px;
-      font-size: 12.5px;
+      font-size: var(--t-ui);
       font-weight: 600;
       color: var(--sec);
       background: var(--soft);
@@ -593,7 +593,7 @@
       align-items: center;
       justify-content: center;
       color: var(--muted);
-      font-size: 13px;
+      font-size: var(--t-ui);
       text-align: center;
       padding: 12px;
     }
@@ -695,9 +695,9 @@
     .btn-soft {
       background: var(--soft);
       color: var(--text);
-      font-size: 13.5px;
+      font-size: var(--t-ui);
       font-weight: 600;
-      padding: 9px 14px;
+      padding: 8px 13px;
       border-radius: 10px;
     }
     .btn-soft:hover { background: #e2e8f0; }
@@ -737,6 +737,11 @@
        MOBILE OVERRIDES (placed LAST so cascade always wins!)
        ======================================================= */
     @media (max-width: 1119px) {
+      :root {
+        --t-body: 14px;
+        --t-code: 11.5px;
+      }
+
       html, body {
         height: 100dvh;
         overflow: hidden;
@@ -755,7 +760,7 @@
         border-radius: 10px;
       }
       .progress-track { height: 7px; }
-      .xp-pill { font-size: 12px; padding: 4px 9px; }
+      .xp-pill { font-size: var(--t-cap); padding: 4px 9px; }
 
       .layout {
         flex: 1;
@@ -786,8 +791,8 @@
       .seg-btn { padding: 4px 10px; font-size: var(--t-cap); }
 
       h1.q-title { font-size: var(--t-title); margin-top: 2px; margin-bottom: 6px; line-height: 1.24; }
-      .q-task { font-size: 14px; line-height: 1.4; margin-bottom: 10px; }
-      .q-task code { font-size: 12.5px; padding: 1.5px 5px; }
+      .q-task { font-size: var(--t-body); line-height: 1.4; margin-bottom: 10px; }
+      .q-task code { font-size: var(--t-code); padding: 1.5px 5px; }
 
       details.theory { display: none; }
 
@@ -811,7 +816,7 @@
         flex: 1;
         min-height: 140px;
         width: 100%;
-        font-size: 16px;
+        font-size: var(--t-code);
         padding: 10px 12px;
         border-radius: 11px;
       }
@@ -837,7 +842,7 @@
         gap: 5px;
       }
       .token {
-        font-size: 11.5px;
+        font-size: var(--t-code);
         line-height: 1.25;
         padding: 5px 8px;
         min-height: 29px;
@@ -955,7 +960,7 @@
     <div class="sheet-handle"></div>
     <div class="sheet-head">
       <span class="sheet-title">Задачи</span>
-      <button class="btn-soft" style="padding:6px 11px;font-size:12.5px;" onclick="resetProgress()">Сброс XP</button>
+      <button class="btn-soft" style="padding:6px 11px;" onclick="resetProgress()">Сброс XP</button>
     </div>
     <div class="sheet-body" id="mobileQuestList"></div>
   </div>
@@ -967,7 +972,7 @@
     <div class="sheet-handle"></div>
     <div class="sheet-head">
       <span class="sheet-title">Таблицы</span>
-      <button class="btn-soft" style="padding:6px 11px;font-size:12.5px;" onclick="closeSheets()">Готово</button>
+      <button class="btn-soft" style="padding:6px 11px;" onclick="closeSheets()">Готово</button>
     </div>
     <div class="tabs" id="mobDataTabs">
       <button class="tab-btn active" onclick="showDataTab('Студенты')">Студенты</button>
@@ -990,7 +995,7 @@
         <button class="seg-btn active" id="hTabHint" onclick="switchHintTab('hint')">Подсказка</button>
         <button class="seg-btn" id="hTabCheat" onclick="switchHintTab('cheat')">Шпаргалка</button>
       </div>
-      <button class="btn-soft" style="padding:6px 11px;font-size:12.5px;" onclick="closeSheets()">Закрыть</button>
+      <button class="btn-soft" style="padding:6px 11px;" onclick="closeSheets()">Закрыть</button>
     </div>
     <div class="sheet-body" id="hintSheetBody"></div>
   </div>
@@ -1991,7 +1996,7 @@ function runAndCheck() {
       }
     } else {
       fb.className = 'feedback show err';
-      fb.innerHTML = `<span>${escapeHtml(cmp.reason)}</span><button class="btn-soft" style="padding:4px 10px;font-size:12px;" onclick="openSheet('tablesSheet'); showMobResultTab('actual');">Сравнить</button>`;
+      fb.innerHTML = `<span>${escapeHtml(cmp.reason)}</span><button class="btn-soft" style="padding:4px 10px;" onclick="openSheet('tablesSheet'); showMobResultTab('actual');">Сравнить</button>`;
     }
   } catch (err) {
     fb.className = 'feedback show err';
